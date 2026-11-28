@@ -181,3 +181,70 @@ export const translateArrayInput = async (items: string[], sourceLang: string = 
   });
   return result;
 };
+
+const LANG_NAMES: Record<string, string> = {
+  en: 'English',
+  fr: 'French',
+  es: 'Spanish',
+  de: 'German',
+  pt: 'Portuguese',
+  zh: 'Simplified Chinese',
+  ja: 'Japanese',
+  ko: 'Korean',
+  id: 'Indonesian',
+  vi: 'Vietnamese',
+  tl: 'Tagalog / Filipino',
+};
+
+/**
+ * Translates a dictionary of English botanical fields into a single target language
+ * in one compact Gemini JSON call (used to backfill existing specimens on demand).
+ */
+export const translatePlantFieldsToLanguage = async (
+  fields: Record<string, string>,
+  targetLang: string,
+  apiKey?: string
+): Promise<Record<string, string>> => {
+  const keys = Object.keys(fields).filter(k => fields[k] && fields[k].trim().length > 0);
+  if (keys.length === 0 || targetLang === 'en' || Date.now() < rateLimitResetTime) {
+    return {};
+  }
+
+  const targetName = LANG_NAMES[targetLang] || targetLang;
+  const properties: Record<string, { type: Type }> = {};
+  keys.forEach((k) => {
+    properties[k] = { type: Type.STRING };
+  });
+
+  const response = await generateGeminiContent({
+    model: 'gemini-3-flash-preview',
+    personalApiKey: apiKey,
+    contents: `Translate the following botanical specimen JSON values from English into natural, accurate ${targetName} (${targetLang}). Preserve scientific Latin names and units (°C, cm, mm, pH). Return JSON with the exact same keys:\n${JSON.stringify(fields)}`,
+    config: {
+      systemInstruction: `You are an expert botanical translator. Translate all JSON string values into ${targetName}. Return valid JSON only.`,
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties,
+        required: keys,
+      },
+    },
+  });
+
+  if (response.usageMetadata) {
+    const totalTokens = (response.usageMetadata.promptTokenCount || 0) + (response.usageMetadata.candidatesTokenCount || 0);
+    trackUsage('gemini', totalTokens);
+  } else {
+    trackUsage('gemini');
+  }
+
+  const parsed = JSON.parse(response.text || '{}');
+  const out: Record<string, string> = {};
+  keys.forEach((k) => {
+    if (typeof parsed[k] === 'string' && parsed[k].trim().length > 0) {
+      out[k] = parsed[k].trim();
+    }
+  });
+  return out;
+};

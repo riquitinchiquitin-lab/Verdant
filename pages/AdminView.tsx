@@ -1303,7 +1303,7 @@ export const AdminView: React.FC = () => {
                     title="Refresh all biological data, Kew POWO / GBIF distributions, and tree classifications"
                 >
                     <RefreshCw className="w-4 h-4 mr-2" />
-                    Refresh All Data
+                    {t('btn_refresh_all_data')}
                 </Button>
             )}
         </div>
@@ -1487,7 +1487,7 @@ export const AdminView: React.FC = () => {
                             className="rounded-2xl"
                         >
                             <RefreshCw className="w-4 h-4 mr-2" />
-                            Refresh All Data
+                            {t('btn_refresh_all_data')}
                         </Button>
                     )}
                 </div>
@@ -1563,7 +1563,7 @@ export const AdminView: React.FC = () => {
                                 className="h-14 px-8 rounded-2xl font-black uppercase shrink-0"
                             >
                                 <RefreshCw className="w-4 h-4 mr-2" />
-                                Refresh All Data
+                                {t('btn_refresh_all_data')}
                             </Button>
                         )}
                     </div>

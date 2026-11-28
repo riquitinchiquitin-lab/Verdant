@@ -20,7 +20,7 @@ import { HealthCheckModal } from './HealthCheckModal';
 import { PlantLogEntry } from './PlantLogEntry';
 import { PotRotationIcon } from './ui/Icons';
 import { useInventory } from '../context/InventoryContext';
-import { translateInput } from '../services/translationService';
+import { translateInput, translatePlantFieldsToLanguage } from '../services/translationService';
 import { generateUUID } from '../services/crypto';
 import { PlantOriginMap } from './PlantOriginMap';
 import { getShortBarcodeId } from '../services/barcodeService';
@@ -247,6 +247,91 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
     return () => { cancelled = true; };
   }, [isOpen, plant?.id, plant?.species, plant?.origin, plant?.nativeRegions, lv, lva, updatePlant]);
+
+  // Auto-translate English-only AI/monograph fields on existing specimens when viewed in another language
+  const autoTranslateAttemptedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!isOpen || !plant?.id || !language || language === 'en') return;
+    const attemptKey = `${plant.id}:${language}`;
+    if (autoTranslateAttemptedRef.current.has(attemptKey)) return;
+
+    const TRANSLATABLE_FIELDS = [
+      'description',
+      'aiInsight',
+      'origin',
+      'growthHabit',
+      'lifespan',
+      'etymology',
+      'naturalHabitat',
+      'culturalSignificance',
+      'flowerType',
+      'fruitType',
+      'foliageTraits',
+      'flowerTraits',
+      'fruitTraits',
+      'lightAdvice',
+      'tempAdvice',
+      'moistureAdvice',
+      'humidityAdvice',
+      'nutritionAdvice',
+      'petSafety',
+      'humanSafety',
+      'wateringMethod',
+      'feedingSchedule',
+      'trainingAdvice',
+      'windowExposure',
+      'propagationInstructions',
+      'repottingInstructions',
+      'bloomSeason',
+      'dormancyPeriod',
+      'pruningMonths',
+      'careDifficulty',
+      'potMaterial',
+      'growthRate',
+    ] as const;
+
+    const missing: Record<string, string> = {};
+    for (const field of TRANSLATABLE_FIELDS) {
+      const val = (plant as any)[field];
+      if (!val) continue;
+      if (typeof val === 'string') {
+        if (val.trim().length > 0) missing[field] = val.trim();
+      } else if (typeof val === 'object') {
+        const enText = typeof val.en === 'string' ? val.en.trim() : '';
+        const targetText = typeof val[language] === 'string' ? val[language].trim() : '';
+        // Translate if target language is missing or still an untranslated copy of a long English sentence
+        if (enText && (!targetText || (targetText === enText && enText.length > 24 && /\s/.test(enText)))) {
+          missing[field] = enText;
+        }
+      }
+    }
+
+    if (Object.keys(missing).length === 0) return;
+    autoTranslateAttemptedRef.current.add(attemptKey);
+
+    let cancelled = false;
+    const apiKey = getEffectiveApiKey();
+    translatePlantFieldsToLanguage(missing, language, apiKey)
+      .then((translated) => {
+        if (cancelled || !translated || Object.keys(translated).length === 0) return;
+        const patch: Partial<Plant> = {};
+        for (const [field, text] of Object.entries(translated)) {
+          const existing = (plant as any)[field];
+          const baseObj = typeof existing === 'string'
+            ? { en: existing }
+            : { ...(existing || {}) };
+          (patch as any)[field] = { ...baseObj, [language]: text };
+        }
+        if (Object.keys(patch).length > 0) {
+          void updatePlant(plant.id, patch);
+        }
+      })
+      .catch(() => {
+        // Silent fallback: keep English if Gemini is offline or rate-limited
+      });
+
+    return () => { cancelled = true; };
+  }, [isOpen, plant, language, getEffectiveApiKey, updatePlant]);
 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
@@ -807,7 +892,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                         className="m3-state-layer h-11 px-3.5 rounded-full bg-md-surface-container-high border border-md-outline-variant/30 text-md-on-surface-variant hover:text-md-primary flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:opacity-60"
                       >
                         <RefreshCw className={`w-4 h-4 ${isRefreshingData ? 'animate-spin text-md-primary' : ''}`} />
-                        <span className="hidden sm:inline">{isRefreshingData ? 'Refreshing...' : 'Refresh'}</span>
+                        <span className="hidden sm:inline">{isRefreshingData ? t('lbl_refreshing') : t('btn_refresh')}</span>
                       </motion.button>
                       <motion.button
                         whileTap={{ scale: 0.94 }}
@@ -1194,11 +1279,43 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                           <div className="space-y-1.5 pt-2 border-t border-md-outline-variant/20">
                                             <p className="text-[10px] font-semibold uppercase tracking-wider text-md-on-surface-variant">{t('lbl_canadian_dist')}</p>
                                             <div className="flex flex-wrap gap-1.5">
-                                              {plant.canadianProvinces.map((prov, idx) => (
-                                                <span key={idx} className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-md-secondary-container/70 text-md-on-secondary-container">
-                                                  {prov}
-                                                </span>
-                                              ))}
+                                              {plant.canadianProvinces.map((prov, idx) => {
+                                                const CA_PROV_NAMES: Record<string, { en: string; fr: string }> = {
+                                                  'CA-AB': { en: 'Alberta', fr: 'Alberta' },
+                                                  'CA-BC': { en: 'British Columbia', fr: 'Colombie-Britannique' },
+                                                  'CA-MB': { en: 'Manitoba', fr: 'Manitoba' },
+                                                  'CA-NB': { en: 'New Brunswick', fr: 'Nouveau-Brunswick' },
+                                                  'CA-NL': { en: 'Newfoundland & Labrador', fr: 'Terre-Neuve-et-Labrador' },
+                                                  'CA-NS': { en: 'Nova Scotia', fr: 'Nouvelle-Écosse' },
+                                                  'CA-NT': { en: 'Northwest Territories', fr: 'Territoires du Nord-Ouest' },
+                                                  'CA-NU': { en: 'Nunavut', fr: 'Nunavut' },
+                                                  'CA-ON': { en: 'Ontario', fr: 'Ontario' },
+                                                  'CA-PE': { en: 'Prince Edward Island', fr: 'Île-du-Prince-Édouard' },
+                                                  'CA-QC': { en: 'Quebec', fr: 'Québec' },
+                                                  'CA-SK': { en: 'Saskatchewan', fr: 'Saskatchewan' },
+                                                  'CA-YT': { en: 'Yukon', fr: 'Yukon' },
+                                                  'CA-LB': { en: 'Labrador', fr: 'Labrador' },
+                                                  'CA-NF': { en: 'Newfoundland', fr: 'Terre-Neuve' },
+                                                };
+                                                const match = String(prov).match(/^(?:ISO\s*3166-2:)?([A-Z]{2}-[A-Z]{2}|[^:]+):\s*(.+)$/i);
+                                                let formatted = prov;
+                                                if (match) {
+                                                  const codeOrName = match[1].trim().toUpperCase();
+                                                  const rawStatus = match[2].trim().toLowerCase();
+                                                  const provEntry = CA_PROV_NAMES[codeOrName];
+                                                  const provLabel = provEntry ? (language === 'fr' ? provEntry.fr : provEntry.en) : match[1].trim();
+                                                  const statusKey = `vascan_${rawStatus}`;
+                                                  const translatedStatus = ['native', 'introduced', 'ephemeral', 'excluded', 'extirpated', 'doubtful'].includes(rawStatus)
+                                                    ? t(statusKey)
+                                                    : match[2].trim();
+                                                  formatted = `${provLabel}: ${translatedStatus}`;
+                                                }
+                                                return (
+                                                  <span key={idx} className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-md-secondary-container/70 text-md-on-secondary-container">
+                                                    {formatted}
+                                                  </span>
+                                                );
+                                              })}
                                             </div>
                                           </div>
                                         )}
