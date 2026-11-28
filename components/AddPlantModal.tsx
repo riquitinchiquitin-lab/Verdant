@@ -206,7 +206,10 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
 
       setEditNickname(lv(resolvedPlant.nickname));
       setEditCategory(lv(resolvedPlant.category as any) || '');
-      setEditRoom('');
+      const isResolvedTree = resolvedPlant.specimenType === 'TREE' || isPlantTree(resolvedPlant);
+      setEditPlacement(isResolvedTree ? 'OUTDOOR' : (resolvedPlant.placement || 'INDOOR'));
+      setEditRoom(isResolvedTree ? 'Front Yard' : '');
+      setEditSunExposure(isResolvedTree ? (resolvedPlant.sunExposure || 'FULL_SUN') : '');
       setEditWateringInterval(details.wateringInterval || null);
       setEditRepottingFrequency(details.repottingFrequency || null);
       setEditLastPotSize(details.lastPotSize ? details.lastPotSize.toString().replace(/cm$/i, '').trim() : '');
@@ -287,6 +290,10 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
       setIdentifiedPlant(newPlant);
       setEditNickname(lv(newPlant.nickname) || identifiedPlant.species);
       setEditCategory(lv(newPlant.category as any) || '');
+      const isManualTree = newPlant.specimenType === 'TREE' || isPlantTree(newPlant);
+      setEditPlacement(isManualTree ? 'OUTDOOR' : (newPlant.placement || 'INDOOR'));
+      setEditRoom(isManualTree ? (editRoom || 'Front Yard') : editRoom);
+      setEditSunExposure(isManualTree ? (editSunExposure || newPlant.sunExposure || 'FULL_SUN') : editSunExposure);
       setEditWateringInterval(newPlant.wateringInterval || 7);
       setEditRepottingFrequency(newPlant.repottingFrequency || 12);
       setCompatibleItems(getCompatibleItems(newPlant, inventory));
@@ -325,12 +332,25 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
     try {
       const agg = await fetchAggregatedSpeciesData(query).catch(() => null);
       const commonName = agg?.commonNames?.en?.[0] || query;
+      const quickIsTree =
+        agg?.specimenType === 'TREE' ||
+        quickSpecimenType === 'TREE' ||
+        isPlantTree({
+          species: agg?.scientificName || query,
+          nickname: { en: commonName },
+          family: agg?.family || null,
+          genus: agg?.genus || null,
+          growthHabit: (agg?.ecologicalTraits?.growthForm || agg?.ecologicalTraits?.lifeform)
+            ? { en: agg?.ecologicalTraits?.growthForm || agg?.ecologicalTraits?.lifeform }
+            : null,
+        });
+      const resolvedQuickType: 'TREE' | 'PLANT' = quickIsTree ? 'TREE' : 'PLANT';
       const inferredCategory = inferPlantCategory({
         species: agg?.scientificName || query,
         nickname: commonName,
         family: agg?.family || null,
         genus: agg?.genus || null,
-        specimenType: agg?.specimenType === 'TREE' ? 'TREE' : quickSpecimenType,
+        specimenType: resolvedQuickType,
         growthHabit: agg?.ecologicalTraits?.growthForm || agg?.ecologicalTraits?.lifeform
       });
       const newPlant = createPlant({
@@ -339,7 +359,9 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
         family: agg?.family || null,
         genus: agg?.genus || null,
         synonyms: agg?.synonyms || [],
-        specimenType: agg?.specimenType === 'TREE' ? 'TREE' : quickSpecimenType,
+        specimenType: resolvedQuickType,
+        placement: resolvedQuickType === 'TREE' ? 'OUTDOOR' : 'INDOOR',
+        sunExposure: resolvedQuickType === 'TREE' ? 'FULL_SUN' : null,
         category: inferredCategory,
         nickname: { en: commonName, [language]: commonName },
         hardinessZoneMin: agg?.traits?.hardinessZoneMin ? String(agg.traits.hardinessZoneMin) : null,
@@ -378,7 +400,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
         try {
           const enriched = await refreshPlantRecord(newPlant, apiKey);
           await updatePlant(newPlant.id, enriched);
-          setAlertMessage(`Botanical dossier & AI data ready for ${commonName}`);
+          setAlertMessage(t('msg_dossier_ready', { name: commonName }));
           setTimeout(() => setAlertMessage(null), 4000);
         } catch (bgErr) {
           console.warn('Background botanical enrichment skipped/failed:', bgErr);
@@ -932,8 +954,8 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                     }
                   }}
                 >
-                  <option value="PLANT">Plant / Houseplant</option>
-                  <option value="TREE">Tree / Woody Specimen</option>
+                  <option value="PLANT">{t('opt_specimen_plant')}</option>
+                  <option value="TREE">{t('opt_specimen_tree')}</option>
                 </select>
               </div>
               <div>

@@ -1192,7 +1192,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
                                         {plant.canadianProvinces && plant.canadianProvinces.length > 0 && (
                                           <div className="space-y-1.5 pt-2 border-t border-md-outline-variant/20">
-                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-md-on-surface-variant">Canadian Distribution (VASCAN)</p>
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-md-on-surface-variant">{t('lbl_canadian_dist')}</p>
                                             <div className="flex flex-wrap gap-1.5">
                                               {plant.canadianProvinces.map((prov, idx) => (
                                                 <span key={idx} className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-md-secondary-container/70 text-md-on-secondary-container">
@@ -1304,7 +1304,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                     {(() => {
                                       const activeHouseId = compatHouseId || plant.houseId || user?.houseId || houses[0]?.id || '';
                                       const selectedHouse = houses.find(h => h.id === activeHouseId) || null;
-                                      const report = checkPlantCompatibility(plant, selectedHouse);
+                                      const report = checkPlantCompatibility(plant, selectedHouse, t);
                                       const badgeStyle =
                                         report.overall === 'COMPATIBLE'
                                           ? 'bg-md-primary-container text-md-on-primary-container'

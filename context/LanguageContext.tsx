@@ -3,6 +3,7 @@ import { LANGUAGES } from '../constants';
 import { LocalizedString, LocalizedArray } from '../types';
 import { OUTDOOR_TREE_TRANSLATIONS } from '../utils/outdoorTreeTranslations';
 import { EXTENDED_APP_TRANSLATIONS } from '../utils/extendedAppTranslations';
+import { COMPLETE_APP_TRANSLATIONS } from '../utils/completeAppTranslations';
 
 export type LanguageCode = string;
 
@@ -8638,14 +8639,18 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     const langSet = staticTranslations[language];
     const extLangSet = OUTDOOR_TREE_TRANSLATIONS[language];
     const extAppLangSet = EXTENDED_APP_TRANSLATIONS[language];
+    const compLangSet = COMPLETE_APP_TRANSLATIONS[language];
     const fallbackSet = staticTranslations['en'];
     const extFallbackSet = OUTDOOR_TREE_TRANSLATIONS['en'];
     const extAppFallbackSet = EXTENDED_APP_TRANSLATIONS['en'];
+    const compFallbackSet = COMPLETE_APP_TRANSLATIONS['en'];
     
     let text =
+      (compLangSet && compLangSet[key]) ||
       (extAppLangSet && extAppLangSet[key]) ||
       (extLangSet && extLangSet[key]) ||
       (langSet && langSet[key]) ||
+      (compFallbackSet && compFallbackSet[key]) ||
       (extAppFallbackSet && extAppFallbackSet[key]) ||
       (extFallbackSet && extFallbackSet[key]) ||
       (fallbackSet && fallbackSet[key]) ||
@@ -8690,9 +8695,11 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     const result: any = {};
     Object.keys(staticTranslations).forEach(lang => {
       result[lang] =
+        (COMPLETE_APP_TRANSLATIONS[lang] && COMPLETE_APP_TRANSLATIONS[lang][key]) ||
         (EXTENDED_APP_TRANSLATIONS[lang] && EXTENDED_APP_TRANSLATIONS[lang][key]) ||
         (OUTDOOR_TREE_TRANSLATIONS[lang] && OUTDOOR_TREE_TRANSLATIONS[lang][key]) ||
         staticTranslations[lang][key] ||
+        (COMPLETE_APP_TRANSLATIONS.en && COMPLETE_APP_TRANSLATIONS.en[key]) ||
         (EXTENDED_APP_TRANSLATIONS.en && EXTENDED_APP_TRANSLATIONS.en[key]) ||
         (OUTDOOR_TREE_TRANSLATIONS.en && OUTDOOR_TREE_TRANSLATIONS.en[key]) ||
         staticTranslations.en[key] ||

@@ -20,7 +20,7 @@ import { ApiKeysSettingsPanel } from '../components/ApiKeysSettingsPanel';
 import { getSecurityPolicy, SecurityPolicyStatus } from '../services/webauthn';
 import { exportCombinedLogsToExcel } from '../services/exportService';
 import { lookupLocationZone } from '../services/botanicalServices';
-import { SOIL_LABELS } from '../utils/compatibility';
+import { SOIL_LABELS, getLocalizedSoilLabel } from '../utils/compatibility';
 import { BatchRefreshModal } from '../components/BatchRefreshModal';
 import { BackupVaultManager } from '../components/BackupVaultManager';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Globe, MapPin, Search, RefreshCw, Eye, EyeOff, Copy, Check, Wand2, Lock, MessageSquare, Link2 } from 'lucide-react';
@@ -790,7 +790,7 @@ export const AdminView: React.FC = () => {
                                     className="w-full bg-md-surface-container-low border border-md-outline-variant/40 rounded-2xl px-4 py-3 text-sm font-semibold text-md-on-surface outline-none focus:border-md-primary focus:ring-2 focus:ring-md-primary/20"
                                 >
                                     {(Object.keys(SOIL_LABELS) as SoilType[]).map((st) => (
-                                        <option key={st} value={st}>{SOIL_LABELS[st]}</option>
+                                        <option key={st} value={st}>{getLocalizedSoilLabel(st, t)}</option>
                                     ))}
                                 </select>
                             </div>
@@ -866,7 +866,7 @@ export const AdminView: React.FC = () => {
                                     className="w-full bg-md-surface-container-low border border-md-outline-variant/40 rounded-2xl px-4 py-3 text-sm font-semibold text-md-on-surface outline-none focus:border-md-primary focus:ring-2 focus:ring-md-primary/20"
                                 >
                                     {(Object.keys(SOIL_LABELS) as SoilType[]).map((st) => (
-                                        <option key={st} value={st}>{SOIL_LABELS[st]}</option>
+                                        <option key={st} value={st}>{getLocalizedSoilLabel(st, t)}</option>
                                     ))}
                                 </select>
                             </div>
@@ -1342,7 +1342,7 @@ export const AdminView: React.FC = () => {
                                         )}
                                         {house.soilType && (
                                             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-md-secondary-container text-md-on-secondary-container">
-                                                {SOIL_LABELS[house.soilType] || house.soilType}
+                                                {getLocalizedSoilLabel(house.soilType, t)}
                                             </span>
                                         )}
                                     </div>

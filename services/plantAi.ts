@@ -6,6 +6,7 @@ import { fetchTrefleData, fetchOpenPlantBookData, fetchPerenualData, searchGroun
 import { trackUsage } from './usageService';
 import { generateUUID } from './crypto';
 import { inferPlantCategory, isPlantTree } from '../utils/botanicalCategory';
+import { translateInput } from './translationService';
 
 const TARGET_LANGS = ['en', 'zh', 'ja', 'ko', 'es', 'fr', 'pt', 'de', 'id', 'vi', 'tl'];
 
@@ -214,10 +215,11 @@ export const generatePlantDetails = async (
     4. Lifecycle, Morphology & Ecology: Synthesize 'propagationMethods' (localized array of strings), 'susceptiblePests' (localized array from Perenual pest_susceptibility or species profile), 'attracts' (localized array of pollinators/wildlife from Perenual attracts), 'nativeRegions' (localized array from Trefle/POWO native distribution), 'introducedRegions' (localized array of introduced/naturalized regions if any), 'foliageTraits', 'flowerTraits', & 'fruitTraits' (concise localized morphological descriptions), 'leafAreaIndex' (string if known, e.g. "~4.5", else null), 'ecologicalFlags' ({ indoor, tropical, thorny, saltTolerant, medicinal, invasive } booleans from Perenual), a detailed 'propagationInstructions' (localized string), and 'repottingInstructions' (localized string). Include 'lastPotSize' (string) and 'citesStatus' (Appendix I, II, or III).
     5. Plant Book / Field Guide Monograph: Provide 'growthHabit' (localized string, e.g. Low-growing, compact, acaulescent herbaceous perennial), 'lifespan' (localized string, e.g. Perennial; reaches maturity in 2–5 years), 'etymology' (localized 1-sentence origin/meaning of the Latin name), 'naturalHabitat' (localized biome/elevation/substrate description), 'culturalSignificance' (localized string detailing folklore, symbolic meaning, and cultural heritage), 'cultivationUses' (localized array of 3-5 practical, landscape, interior, and traditional uses), 'didYouKnow' (localized array of 3-4 surprising botanical facts, evolutionary adaptations, or fascinating trivia), 'flowerType' (localized string detailing inflorescence structure, flower morphology, and bloom characteristics), 'fruitType' (localized string detailing fruit category, seed capsule, and dispersal method), 'specialFeatures' (localized array of 2-4 traits like Fragrant, Variegated, Air-purifying), 'wateringMethod' (localized string detailing soak-and-dry vs bottom-water & tap/rainwater sensitivity), 'feedingSchedule' (localized string detailing spring/summer vs winter cadence), 'trainingAdvice' (localized string on staking, moss pole, or pinching), 'careSpecs' (array of 8-10 structured cultivation rows for Light, Watering, Humidity, Temperature, Soil/Substrate, Soil pH, Potting, Fertilization, Propagation, and Common Pests/Issues, each with localized 'parameter', 'requirement', and 'notes' with diagnostic triggers), and 'troubleshooting' (array of 3 common Symptom -> Cause -> Fix objects with localized strings).
     6. Technical: Suggest 'targetPh', 'targetEc', 'targetVpd', 'targetDli' (use OPB min_light_mmol/max_light_mmol to inform DLI if available).
-    7. Localization: Translate ALL localized text fields into these 11 codes: ${TARGET_LANGS.join(',')}.
-    8. Toxicity: Detail pet-safety in 'petSafety' (isPetSafe bool from Perenual poisonous_to_pets) AND human-safety in 'humanSafety' (isHumanSafe bool from Perenual poisonous_to_humans).
-    9. Soil: Breakdown 'soilComposition' into percentages with localized component names.
-    10. Insights: Provide a unique 'aiInsight' about this specimen.
+    7. Tree & Arboricultural Adaptation: If "${scientificName}" is a tree or woody arborescent specimen (e.g., fruit tree, shade tree, conifer, palm tree, ornamental tree), adapt ALL advice ('lightAdvice', 'windowExposure', 'wateringMethod', 'moistureAdvice', 'feedingSchedule', 'trainingAdvice', 'repottingInstructions', 'cultivationUses', 'careSpecs', 'troubleshooting', 'aiInsight') for outdoor arboriculture (full sun/canopy exposure, deep drip-line watering & rainfall adaptation, mulching, winter dormant pruning, USDA hardiness zones) rather than indoor potted houseplants.
+    8. Complete 11-Language Localization: Translate EVERY localized text field and localized array ('origin', 'nativeRegions', 'introducedRegions', 'growthHabit', 'lifespan', 'etymology', 'naturalHabitat', 'description', 'aiInsight', 'cultivationUses', 'culturalSignificance', 'didYouKnow', 'flowerType', 'fruitType', 'foliageTraits', 'flowerTraits', 'fruitTraits', 'specialFeatures', 'propagationMethods', 'propagationInstructions', 'repottingInstructions', 'susceptiblePests', 'attracts', 'careSpecs', 'troubleshooting', 'bloomSeason', 'dormancyPeriod', 'pruningMonths', 'trainingAdvice', 'wateringMethod', 'feedingSchedule', 'windowExposure', 'lightAdvice', 'tempAdvice', 'moistureAdvice', 'humidityAdvice', 'nutritionAdvice', 'petSafety', 'humanSafety', 'category', 'growthRate', 'careDifficulty', 'potMaterial', 'soilComposition') into ALL 11 language codes: ${TARGET_LANGS.join(',')}. Never leave non-English languages empty or untranslated.
+    9. Toxicity: Detail pet-safety in 'petSafety' (isPetSafe bool from Perenual poisonous_to_pets) AND human-safety in 'humanSafety' (isHumanSafe bool from Perenual poisonous_to_humans).
+    10. Soil: Breakdown 'soilComposition' into percentages with localized component names in all 11 languages.
+    11. Insights: Provide a unique 'aiInsight' about this specimen in all 11 languages.
   `;
 
   try {
@@ -471,13 +473,34 @@ export const generatePlantDetails = async (
 /**
  * 5. Utility to ensure a Plant object is fully initialized with defaults.
  */
+export const DEFAULT_OUTDOOR_ROOM: LocalizedString = {
+  en: 'Front Yard',
+  fr: 'Cour avant',
+  es: 'Patio delantero',
+  de: 'Vorgarten',
+  pt: 'Quintal da frente',
+  zh: '前院',
+  ja: '前庭',
+  ko: '앞마당',
+  id: 'Halaman Depan',
+  vi: 'Sân trước',
+  tl: 'Harapang Bakuran',
+};
+
 export const createPlant = (data: Partial<Plant>): Plant => {
   const emptyLocalized: LocalizedString = { en: '' };
   const emptyLocalizedArray: LocalizedArray = { en: [] };
 
+  const detectedTree = data.specimenType === 'TREE' || (!data.specimenType && isPlantTree(data));
+  const resolvedSpecimenType: 'TREE' | 'PLANT' = data.specimenType || (detectedTree ? 'TREE' : 'PLANT');
+  const resolvedPlacement: 'INDOOR' | 'OUTDOOR' = data.placement || (resolvedSpecimenType === 'TREE' ? 'OUTDOOR' : 'INDOOR');
+  const resolvedSunExposure = data.sunExposure !== undefined
+    ? data.sunExposure
+    : (resolvedSpecimenType === 'TREE' ? 'FULL_SUN' : null);
+
   const resolvedCategory = (data.category && (typeof data.category === 'string' ? (data.category as string).trim() : Object.values(data.category).some(v => typeof v === 'string' && v.trim())))
-    ? inferPlantCategory({ ...data, category: data.category })
-    : inferPlantCategory(data);
+    ? inferPlantCategory({ ...data, specimenType: resolvedSpecimenType, category: data.category })
+    : inferPlantCategory({ ...data, specimenType: resolvedSpecimenType });
 
   return {
     id: data.id || `p-${generateUUID()}`,
@@ -489,6 +512,9 @@ export const createPlant = (data: Partial<Plant>): Plant => {
     scientificAuthor: data.scientificAuthor || null,
     rank: data.rank || 'species',
     category: resolvedCategory,
+    placement: resolvedPlacement,
+    sunExposure: resolvedSunExposure,
+    room: data.room || (resolvedSpecimenType === 'TREE' ? DEFAULT_OUTDOOR_ROOM : null),
     
     trefleId: data.trefleId || null,
     opbId: data.opbId || null,
@@ -590,7 +616,7 @@ export const createPlant = (data: Partial<Plant>): Plant => {
     trainingAdvice: data.trainingAdvice || null,
     troubleshooting: data.troubleshooting || [],
 
-    specimenType: data.specimenType || 'PLANT',
+    specimenType: resolvedSpecimenType,
     iucnStatus: data.iucnStatus || null,
     inaturalistId: data.inaturalistId || null,
     ncsuUrl: data.ncsuUrl || null,
@@ -873,6 +899,38 @@ export const refreshPlantRecord = async (
     }
   }
 
+  const hasLocalizedText = (val: any): boolean => {
+    if (!val) return false;
+    if (typeof val === 'string') return val.trim().length > 0;
+    return Object.values(val).some(v => typeof v === 'string' && v.trim().length > 0);
+  };
+  const hasLocalizedList = (val: any): boolean => {
+    if (!val) return false;
+    if (Array.isArray(val)) return val.length > 0;
+    return Object.values(val).some(v => Array.isArray(v) && v.length > 0);
+  };
+
+  // Preserve 11-language AI translations over English-only aggregator fallbacks
+  const safeAggUpdates: Partial<Plant> = { ...aggUpdates };
+  if (hasLocalizedText(aiDetails?.origin)) {
+    delete safeAggUpdates.origin;
+  } else if (safeAggUpdates.origin?.en && apiKey) {
+    try {
+      safeAggUpdates.origin = await translateInput(safeAggUpdates.origin.en, 'en', apiKey);
+    } catch {
+      // Keep English fallback if translation fails
+    }
+  }
+  if (hasLocalizedList(aiDetails?.nativeRegions)) {
+    delete safeAggUpdates.nativeRegions;
+  }
+  if (hasLocalizedList(aiDetails?.introducedRegions)) {
+    delete safeAggUpdates.introducedRegions;
+  }
+  if (hasLocalizedText(aiDetails?.growthHabit)) {
+    delete safeAggUpdates.growthHabit;
+  }
+
   // Determine specimenType ('TREE' vs 'PLANT') using authoritative botanical analysis
   const isTree = isPlantTree({
     ...plant,
@@ -884,7 +942,7 @@ export const refreshPlantRecord = async (
   const resolvedCategory = inferPlantCategory({
     ...plant,
     ...(aiDetails || {}),
-    ...aggUpdates,
+    ...safeAggUpdates,
     specimenType: resolvedSpecimenType,
     category: aiDetails?.category || plant.category
   });
@@ -897,7 +955,7 @@ export const refreshPlantRecord = async (
 
   const merged: Partial<Plant> = {
     ...(aiDetails || {}),
-    ...aggUpdates,
+    ...safeAggUpdates,
     category: resolvedCategory,
     specimenType: resolvedSpecimenType,
     wateringInterval: resolvedWateringInterval,
@@ -906,7 +964,11 @@ export const refreshPlantRecord = async (
     images: plant.images,
     logs: plant.logs,
     houseId: plant.houseId,
-    room: plant.room,
+    room: plant.room || (resolvedSpecimenType === 'TREE' ? DEFAULT_OUTDOOR_ROOM : null),
+    placement: plant.placement || (resolvedSpecimenType === 'TREE' ? 'OUTDOOR' : 'INDOOR'),
+    sunExposure: plant.sunExposure !== undefined && plant.sunExposure !== null
+      ? plant.sunExposure
+      : (resolvedSpecimenType === 'TREE' ? 'FULL_SUN' : null),
     provenance: plant.provenance,
     lastWatered: resolvedLastWatered,
     lastRotated: plant.lastRotated,

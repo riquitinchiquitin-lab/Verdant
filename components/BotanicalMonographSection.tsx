@@ -627,7 +627,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
 
             {lva(plant.attracts as any)?.length > 0 && (
               <div className="pt-2 border-t border-md-outline-variant/15 flex items-center gap-2 text-[11px] text-md-on-surface-variant">
-                <span className="font-semibold text-md-on-surface">Attracts:</span>
+                <span className="font-semibold text-md-on-surface">{t('lbl_attracts')}</span>
                 <span>{lva(plant.attracts as any).join(', ')}</span>
               </div>
             )}

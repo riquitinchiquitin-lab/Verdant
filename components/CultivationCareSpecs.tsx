@@ -104,13 +104,13 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   // 1. Light / Illuminance
   const lightNotes = lv(plant.lightAdvice) || (isTree || isOutdoor
     ? t('msg_light_outdoor_default')
-    : 'Prefers bright indirect light.');
+    : t('msg_light_indirect_default'));
   const hasLightBounds = plant.minLightLux != null || plant.maxLightLux != null;
   const lightDisplay = hasLightBounds
     ? (plant.minLightLux && plant.maxLightLux 
         ? `${plant.minLightLux}–${plant.maxLightLux}` 
         : `${plant.minLightLux ?? plant.maxLightLux}`)
-    : (lv(plant.windowExposure as any) || (isTree || isOutdoor ? t('lbl_full_sun_outdoor') : 'Bright indirect'));
+    : (lv(plant.windowExposure as any) || (isTree || isOutdoor ? t('lbl_full_sun_outdoor') : t('lbl_bright_indirect')));
   const lightUnit = plant.targetDli ? `Lux / ${plant.targetDli} DLI` : 'Lux';
   const lightGauge = hasLightBounds 
     ? calcGauge(plant.minLightLux, plant.maxLightLux, 0, Math.max(25000, plant.maxLightLux || 25000))
@@ -134,11 +134,11 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
     || lv(plant.wateringMethod as any) 
     || (isTree
       ? t('msg_water_tree_default')
-      : 'Water thoroughly when soil reaches target dryness. Avoid overwatering.');
+      : t('msg_water_default'));
   const hasMoistBounds = plant.minSoilMoist != null || plant.maxSoilMoist != null;
   const moistDisplay = hasMoistBounds
     ? (plant.minSoilMoist && plant.maxSoilMoist ? `${plant.minSoilMoist}–${plant.maxSoilMoist}` : `${plant.minSoilMoist ?? plant.maxSoilMoist}`)
-    : (waterIntervalText || 'Evenly moist');
+    : (waterIntervalText || t('lbl_evenly_moist'));
   const moistGauge = hasMoistBounds
     ? calcGauge(plant.minSoilMoist, plant.maxSoilMoist, 0, 100)
     : { hasGauge: false };
@@ -152,7 +152,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
     unit: hasMoistBounds ? '%' : undefined,
     requirementText: hasMoistBounds 
       ? (waterIntervalText ? `${moistDisplay}% (${waterIntervalText})` : `${moistDisplay}%`)
-      : (waterIntervalText || 'Evenly moist'),
+      : (waterIntervalText || t('lbl_evenly_moist')),
     notes: waterNotes,
     ...moistGauge
   });
@@ -160,11 +160,11 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   // 3. Humidity
   const humidNotes = lv(plant.humidityAdvice) || (isTree || isOutdoor
     ? t('msg_humid_outdoor_default')
-    : 'Thrives in moderate household humidity.');
+    : t('lbl_moderate'));
   const hasHumidBounds = plant.minEnvHumid != null || plant.maxEnvHumid != null;
   const humidDisplay = hasHumidBounds
     ? (plant.minEnvHumid && plant.maxEnvHumid ? `${plant.minEnvHumid}–${plant.maxEnvHumid}` : `${plant.minEnvHumid ?? plant.maxEnvHumid}`)
-    : (isTree || isOutdoor ? t('lbl_ambient_outdoor') : 'Moderate');
+    : (isTree || isOutdoor ? t('lbl_ambient_outdoor') : t('lbl_moderate'));
   const humidGauge = hasHumidBounds
     ? calcGauge(plant.minEnvHumid, plant.maxEnvHumid, 0, 100)
     : { hasGauge: false };
@@ -183,7 +183,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   // 4. Temperature
   const tempNotes = lv(plant.tempAdvice) 
-    || (plant.minTemp ? `Maintain temperature above ${plant.minTemp}°C.` : (isTree || isOutdoor ? t('msg_temp_outdoor_default') : 'Standard room temperature.'));
+    || (plant.minTemp ? t('msg_temp_min_maintain', { temp: String(plant.minTemp) }) : (isTree || isOutdoor ? t('msg_temp_outdoor_default') : t('msg_temp_indoor_default')));
   const hasTempBounds = plant.minTemp != null || plant.maxTemp != null;
   const tempDisplay = hasTempBounds
     ? (plant.minTemp && plant.maxTemp ? `${plant.minTemp}–${plant.maxTemp}` : `${plant.minTemp ?? plant.maxTemp}`)
@@ -331,11 +331,11 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
     const pestDisplay = pests.join(', ');
     const pestNotes = plant.troubleshooting?.[0] 
       ? `${lv(plant.troubleshooting[0].symptom)}: ${lv(plant.troubleshooting[0].fix)}` 
-      : 'Inspect under leaves periodically and maintain good air circulation.';
+      : t('msg_pests_default');
     items.push({
       id: 'pests',
       label: t('lbl_susceptible_pests') || 'Common Pests / Issues',
-      category: 'Health',
+      category: t('cat_health_safety'),
       icon: <Bug className="w-4 h-4 text-rose-500" />,
       valueDisplay: pestDisplay,
       requirementText: pestDisplay,
