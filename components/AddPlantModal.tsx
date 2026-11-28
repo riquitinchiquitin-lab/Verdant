@@ -937,7 +937,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Environment Placement</label>
+                <label className={labelClass}>{t('lbl_environment_placement')}</label>
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40">
                   <button
                     type="button"
@@ -951,7 +951,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                         : 'text-md-on-surface-variant hover:text-md-on-surface'
                     }`}
                   >
-                    🏠 Indoor
+                    🏠 {t('lbl_indoor')}
                   </button>
                   <button
                     type="button"
@@ -965,7 +965,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                         : 'text-md-on-surface-variant hover:text-md-on-surface'
                     }`}
                   >
-                    🌳 Outdoors
+                    🌳 {t('lbl_outdoors')}
                   </button>
                 </div>
               </div>
@@ -986,29 +986,29 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
               )}
               <div>
                 <label className={labelClass}>
-                  {editPlacement === 'OUTDOOR' ? 'Outdoor Area (Yard / Garden)' : t('lbl_room')}
+                  {editPlacement === 'OUTDOOR' ? t('lbl_outdoor_area') : t('lbl_room')}
                 </label>
                 <select
                   className={`${inputClass} appearance-none`}
                   value={editRoom}
                   onChange={(e) => setEditRoom(e.target.value)}
                 >
-                  <option value="">{editPlacement === 'OUTDOOR' ? 'Select outdoor area...' : t('assign_room_label')}</option>
+                  <option value="">{editPlacement === 'OUTDOOR' ? t('select_outdoor_area') : t('assign_room_label')}</option>
                   {(editPlacement === 'OUTDOOR' ? OUTDOOR_LOCATIONS : allRooms).map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
               {editPlacement === 'OUTDOOR' && (
                 <div>
-                  <label className={labelClass}>Sun Exposure</label>
+                  <label className={labelClass}>{t('lbl_sun_exposure')}</label>
                   <select
                     className={`${inputClass} appearance-none`}
                     value={editSunExposure}
                     onChange={(e) => setEditSunExposure(e.target.value as any)}
                   >
-                    <option value="">Auto / Unspecified</option>
-                    <option value="FULL_SUN">☀️ Full Sun (6+ hrs direct)</option>
-                    <option value="PARTIAL_SHADE">⛅ Partial Sun / Shade (3–6 hrs)</option>
-                    <option value="FULL_SHADE">🌲 Full Shade (&lt;3 hrs)</option>
+                    <option value="">{t('sun_auto')}</option>
+                    <option value="FULL_SUN">☀️ {t('sun_full_sun')}</option>
+                    <option value="PARTIAL_SHADE">⛅ {t('sun_partial_shade')}</option>
+                    <option value="FULL_SHADE">🌲 {t('sun_full_shade')}</option>
                   </select>
                 </div>
               )}

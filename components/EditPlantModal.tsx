@@ -365,7 +365,7 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
 
           <div className="space-y-3">
               <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider px-1">
-                Environment Placement
+                {t('lbl_environment_placement')}
               </label>
               <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40">
                 <button
@@ -383,7 +383,7 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
                       : 'text-md-on-surface-variant hover:text-md-on-surface'
                   }`}
                 >
-                  🏠 Indoor
+                  🏠 {t('lbl_indoor')}
                 </button>
                 <button
                   type="button"
@@ -400,31 +400,31 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
                       : 'text-md-on-surface-variant hover:text-md-on-surface'
                   }`}
                 >
-                  🌳 Outdoors
+                  🌳 {t('lbl_outdoors')}
                 </button>
               </div>
 
               <div>
                   <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider mb-1.5 px-1">
-                    {placement === 'OUTDOOR' ? 'Outdoor Area (Yard / Garden)' : t('lbl_room')}
+                    {placement === 'OUTDOOR' ? t('lbl_outdoor_area') : t('lbl_room')}
                   </label>
                   <select
                       className="w-full h-12 px-4 border border-md-outline-variant/50 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 focus:border-md-primary bg-md-surface-container-high text-md-on-surface font-medium appearance-none transition-all"
                       value={isCustom ? 'CUSTOM_OPTION' : room}
                       onChange={handleSelectChange}
                   >
-                      <option value="">{placement === 'OUTDOOR' ? 'Select outdoor area...' : t('assign_room_label')}</option>
+                      <option value="">{placement === 'OUTDOOR' ? t('select_outdoor_area') : t('assign_room_label')}</option>
                       {(placement === 'OUTDOOR' ? OUTDOOR_LOCATIONS : ROOM_TYPES).map(r => (
                           <option key={r} value={r}>{r}</option>
                       ))}
-                      <option value="CUSTOM_OPTION">{placement === 'OUTDOOR' ? 'Other outdoor location...' : t('other_room')}</option>
+                      <option value="CUSTOM_OPTION">{placement === 'OUTDOOR' ? t('other_outdoor_location') : t('other_room')}</option>
                   </select>
 
                   {isCustom && (
                       <div className="mt-3 animate-in fade-in slide-in-from-top-1 duration-200">
                           <input
                               type="text"
-                              placeholder={placement === 'OUTDOOR' ? 'e.g., South Fence, East Orchard...' : t('enter_custom_room')}
+                              placeholder={placement === 'OUTDOOR' ? t('placeholder_custom_outdoor') : t('enter_custom_room')}
                               className="w-full h-12 px-4 border border-md-primary/40 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 bg-md-primary-container/20 text-md-on-surface font-medium"
                               value={room}
                               onChange={(e) => setRoom(e.target.value)}
@@ -437,17 +437,17 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
               {placement === 'OUTDOOR' && (
                 <div>
                   <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider mb-1.5 px-1">
-                    Sun Exposure
+                    {t('lbl_sun_exposure')}
                   </label>
                   <select
                     className="w-full h-12 px-4 border border-md-outline-variant/50 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 focus:border-md-primary bg-md-surface-container-high text-md-on-surface font-medium appearance-none transition-all"
                     value={sunExposure}
                     onChange={(e) => setSunExposure(e.target.value as any)}
                   >
-                    <option value="">Auto / Unspecified</option>
-                    <option value="FULL_SUN">☀️ Full Sun (6+ hrs direct)</option>
-                    <option value="PARTIAL_SHADE">⛅ Partial Sun / Shade (3–6 hrs)</option>
-                    <option value="FULL_SHADE">🌲 Full Shade (&lt;3 hrs)</option>
+                    <option value="">{t('sun_auto')}</option>
+                    <option value="FULL_SUN">☀️ {t('sun_full_sun')}</option>
+                    <option value="PARTIAL_SHADE">⛅ {t('sun_partial_shade')}</option>
+                    <option value="FULL_SHADE">🌲 {t('sun_full_shade')}</option>
                   </select>
                 </div>
               )}

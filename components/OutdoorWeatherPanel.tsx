@@ -65,9 +65,9 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
   onWeatherLoaded,
   onUpdateHouseCoords,
 }) => {
-  const { lv } = useLanguage();
+  const { t, lv, language } = useLanguage();
   const isTree = isPlantTree(plant);
-  const locationName = lv(plant.room as any) || 'Outdoors';
+  const locationName = lv(plant.room as any) || t('lbl_outdoors');
 
   const [weather, setWeather] = useState<OutdoorWeatherData | null>(externalWeather || null);
   const [loading, setLoading] = useState(false);
@@ -140,12 +140,38 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
   }, [weather]);
 
   const sunExposureLabel = plant.sunExposure === 'FULL_SUN'
-    ? 'Full Sun'
+    ? t('sun_full_sun_short')
     : plant.sunExposure === 'PARTIAL_SHADE'
-      ? 'Partial Shade'
+      ? t('sun_partial_shade_short')
       : plant.sunExposure === 'FULL_SHADE'
-        ? 'Full Shade'
+        ? t('sun_full_shade_short')
         : null;
+
+  const localizedUvLevel = (uv: number) => {
+    const level = getUvRiskLevel(uv);
+    switch (level) {
+      case 'Extreme': return t('uv_extreme');
+      case 'Very High': return t('uv_very_high');
+      case 'High': return t('uv_high');
+      case 'Moderate': return t('uv_moderate');
+      default: return t('uv_low');
+    }
+  };
+
+  const localizedWeatherLabel = (code: number) => {
+    const { kind } = describeWeatherCode(code);
+    return t(`weather_${kind}`);
+  };
+
+  const localizedPlanHeadline = (p: NonNullable<typeof plan>) => {
+    switch (p.status) {
+      case 'FROST_HOLD': return t('water_frost_hold');
+      case 'SKIP_RAIN': return t('water_skip_rain', { days: String(p.adjustmentDays) });
+      case 'DELAY_RAIN': return t('water_delay_rain', { days: String(p.adjustmentDays) });
+      case 'INCREASE_WATER': return t('water_heat_uv_boost', { days: String(Math.abs(p.adjustmentDays)) });
+      default: return t('water_on_schedule');
+    }
+  };
 
   const statusStyles = {
     SKIP_RAIN: {
@@ -186,7 +212,7 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-bold text-md-on-surface tracking-tight">
-                Outdoor Environment & Adaptive Watering
+                {t('lbl_outdoor_env_title')}
               </h3>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
@@ -200,7 +226,7 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
               )}
             </div>
             <p className="text-xs text-md-on-surface-variant">
-              Live microclimate telemetry, UV index, precipitation forecast & {isTree ? 'arboricultural' : 'outdoor'} irrigation adaptation
+              {isTree ? t('lbl_outdoor_env_subtitle_tree') : t('lbl_outdoor_env_subtitle_plant')}
             </p>
           </div>
         </div>
@@ -213,7 +239,7 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-md-surface-container-high text-md-on-surface hover:bg-md-surface-container-highest transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            {t('btn_refresh')}
           </button>
         )}
       </div>
@@ -223,10 +249,10 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
         <div className="p-4 rounded-2xl bg-md-surface-container-low border border-dashed border-md-outline-variant/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <p className="text-xs font-bold text-md-on-surface">
-              Property GPS coordinates needed for live outdoor weather
+              {t('lbl_gps_needed_title')}
             </p>
             <p className="text-xs text-md-on-surface-variant">
-              Detect your local coordinates to load real-time temperature, UV light, rainfall forecasts, and automatic watering adjustments.
+              {t('lbl_gps_needed_desc')}
             </p>
           </div>
           <button
@@ -236,7 +262,7 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
             className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-md-primary text-md-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             <MapPin className="w-3.5 h-3.5" />
-            {loading ? 'Locating...' : 'Detect Location'}
+            {loading ? t('lbl_locating') : t('btn_detect_location')}
           </button>
         </div>
       ) : error ? (
@@ -245,7 +271,7 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
         </div>
       ) : loading && !weather ? (
         <div className="p-6 rounded-2xl bg-md-surface-container-low text-center text-xs text-md-on-surface-variant animate-pulse">
-          Loading live outdoor weather & precipitation forecast...
+          {t('lbl_loading_weather')}
         </div>
       ) : weather && plan ? (
         <div className="space-y-4">
@@ -254,37 +280,37 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
             {/* Temperature */}
             <div className="p-3.5 rounded-2xl bg-md-surface-container-low border border-md-outline-variant/20 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-semibold text-md-on-surface-variant">
-                <span className="flex items-center gap-1"><Thermometer className="w-3.5 h-3.5 text-rose-500" /> Temp</span>
+                <span className="flex items-center gap-1"><Thermometer className="w-3.5 h-3.5 text-rose-500" /> {t('lbl_temp')}</span>
                 <WeatherIcon code={weather.current.weatherCode} className="w-4 h-4" />
               </div>
               <p className="text-lg font-black text-md-on-surface leading-tight">
                 {Math.round(weather.current.tempC)}°C
               </p>
               <p className="text-[11px] text-md-on-surface-variant truncate">
-                Feels {Math.round(weather.current.feelsLikeC)}°C · {describeWeatherCode(weather.current.weatherCode).label}
+                {t('lbl_feels_like', { temp: String(Math.round(weather.current.feelsLikeC)) })} · {localizedWeatherLabel(weather.current.weatherCode)}
               </p>
             </div>
 
             {/* UV Light */}
             <div className="p-3.5 rounded-2xl bg-md-surface-container-low border border-md-outline-variant/20 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-semibold text-md-on-surface-variant">
-                <span className="flex items-center gap-1"><Sun className="w-3.5 h-3.5 text-amber-500" /> UV Index</span>
+                <span className="flex items-center gap-1"><Sun className="w-3.5 h-3.5 text-amber-500" /> {t('lbl_uv_index')}</span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                  {getUvRiskLevel(weather.current.uvIndex)}
+                  {localizedUvLevel(weather.current.uvIndex)}
                 </span>
               </div>
               <p className="text-lg font-black text-md-on-surface leading-tight">
                 {weather.current.uvIndex.toFixed(1)}
               </p>
               <p className="text-[11px] text-md-on-surface-variant">
-                Peak today: {(forecastDays[0]?.uvIndexMax ?? weather.current.uvIndex).toFixed(1)}
+                {t('lbl_peak_today', { uv: (forecastDays[0]?.uvIndexMax ?? weather.current.uvIndex).toFixed(1) })}
               </p>
             </div>
 
             {/* Precipitation */}
             <div className="p-3.5 rounded-2xl bg-md-surface-container-low border border-md-outline-variant/20 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-semibold text-md-on-surface-variant">
-                <span className="flex items-center gap-1"><CloudRain className="w-3.5 h-3.5 text-sky-500" /> Rain</span>
+                <span className="flex items-center gap-1"><CloudRain className="w-3.5 h-3.5 text-sky-500" /> {t('lbl_rain')}</span>
                 <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400">
                   {weather.next48hRainProbPct}%
                 </span>
@@ -293,20 +319,20 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
                 {weather.next48hRainMm} mm
               </p>
               <p className="text-[11px] text-md-on-surface-variant">
-                Next 48h · {weather.past72hRainMm} mm past 72h
+                {t('lbl_next_48h', { mm: String(weather.past72hRainMm) })}
               </p>
             </div>
 
             {/* Humidity & Wind */}
             <div className="p-3.5 rounded-2xl bg-md-surface-container-low border border-md-outline-variant/20 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-semibold text-md-on-surface-variant">
-                <span className="flex items-center gap-1"><Wind className="w-3.5 h-3.5 text-teal-500" /> Air & Wind</span>
+                <span className="flex items-center gap-1"><Wind className="w-3.5 h-3.5 text-teal-500" /> {t('lbl_air_wind')}</span>
               </div>
               <p className="text-lg font-black text-md-on-surface leading-tight">
                 {Math.round(weather.current.humidityPct)}% RH
               </p>
               <p className="text-[11px] text-md-on-surface-variant">
-                Wind {Math.round(weather.current.windKmh)} km/h
+                {t('lbl_wind', { kmh: String(Math.round(weather.current.windKmh)) })}
               </p>
             </div>
           </div>
@@ -316,12 +342,12 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {statusStyles[plan.status].icon}
-                <span className="text-sm font-bold tracking-tight">{plan.headline}</span>
+                <span className="text-sm font-bold tracking-tight">{localizedPlanHeadline(plan)}</span>
               </div>
               <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusStyles[plan.status].badge}`}>
                 {plan.adjustmentDays === 0
-                  ? `Every ${plan.baseIntervalDays}d`
-                  : `Base ${plan.baseIntervalDays}d → Adapted ${plan.adjustedIntervalDays}d`}
+                  ? t('water_every_days', { days: String(plan.baseIntervalDays) })
+                  : t('water_base_adapted', { base: String(plan.baseIntervalDays), adapted: String(plan.adjustedIntervalDays) })}
               </span>
             </div>
             <p className="text-xs leading-relaxed opacity-90">{plan.reason}</p>
@@ -335,13 +361,13 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
           {forecastDays.length > 0 && (
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-md-on-surface-variant px-1">
-                5-Day Forecast & Precipitation Outlook
+                {t('lbl_forecast_5day')}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {forecastDays.map((day) => {
                   const dayLabel = day.isToday
-                    ? 'Today'
-                    : new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' });
+                    ? t('lbl_today')
+                    : new Date(`${day.date}T12:00:00`).toLocaleDateString(language || undefined, { weekday: 'short' });
                   return (
                     <div
                       key={day.date}

@@ -121,13 +121,19 @@ const CareActionItem: React.FC<{
                         }`}
                       >
                         {weatherPlan.status === 'INCREASE_WATER' ? <Sun className="w-3 h-3" /> : weatherPlan.status === 'FROST_HOLD' ? <Snowflake className="w-3 h-3" /> : <CloudRain className="w-3 h-3" />}
-                        {weatherPlan.headline}
+                        {weatherPlan.status === 'FROST_HOLD'
+                          ? t('water_frost_hold_short')
+                          : weatherPlan.status === 'SKIP_RAIN'
+                            ? t('water_skip_rain', { days: String(weatherPlan.adjustmentDays) })
+                            : weatherPlan.status === 'DELAY_RAIN'
+                              ? t('water_delay_rain', { days: String(weatherPlan.adjustmentDays) })
+                              : t('water_heat_uv_boost', { days: String(Math.abs(weatherPlan.adjustmentDays)) })}
                       </span>
                     )}
                     {isOutdoor && (!weatherPlan || weatherPlan.status === 'NORMAL') && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
                         <Trees className="w-3 h-3" />
-                        Outdoor
+                        {t('lbl_outdoors')}
                       </span>
                     )}
                 </div>

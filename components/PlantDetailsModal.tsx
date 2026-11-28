@@ -230,7 +230,18 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
       }
 
       if (Object.keys(updates).length > 0) {
-        void updatePlant(plant.id, updates);
+        const apiKey = getEffectiveApiKey();
+        if (resolvedOrigin && apiKey) {
+          translateInput(resolvedOrigin, 'en', apiKey)
+            .then((localizedOrigin) => {
+              void updatePlant(plant.id, { ...updates, origin: localizedOrigin });
+            })
+            .catch(() => {
+              void updatePlant(plant.id, updates);
+            });
+        } else {
+          void updatePlant(plant.id, updates);
+        }
       }
     }).catch(() => {});
 
@@ -636,29 +647,31 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                   if (outdoorWaterPlan) {
                     const daysAway = outdoorWaterPlan.adjustedDaysDue;
                     if (outdoorWaterPlan.status === 'FROST_HOLD') {
-                      waterPulseText = 'Frost Hold';
+                      waterPulseText = t('water_frost_hold_short');
                       waterOverdue = false;
                       waterSubtext = `${Math.round(outdoorWeather!.current.tempC)}°C`;
                     } else if ((outdoorWaterPlan.status === 'SKIP_RAIN' || outdoorWaterPlan.status === 'DELAY_RAIN') && daysAway > 0) {
                       waterPulseText = `${daysAway}d`;
                       waterOverdue = false;
                       waterSubtext = outdoorWaterPlan.past72hRainMm >= 6
-                        ? `Rain watered (${outdoorWaterPlan.past72hRainMm}mm)`
-                        : `Rain +${outdoorWaterPlan.adjustmentDays}d`;
+                        ? t('water_rain_watered', { mm: String(outdoorWaterPlan.past72hRainMm) })
+                        : t('water_delay_rain', { days: String(outdoorWaterPlan.adjustmentDays) });
                     } else if (daysAway > 0) {
                       waterPulseText = `${daysAway}d`;
                       waterSubtext = outdoorWaterPlan.adjustmentDays !== 0
-                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d weather`
+                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d`
                         : null;
                     } else if (daysAway === 0) {
                       waterPulseText = t('due_today');
                       waterOverdue = true;
-                      waterSubtext = outdoorWaterPlan.status === 'INCREASE_WATER' ? 'Heat/UV boost' : null;
+                      waterSubtext = outdoorWaterPlan.status === 'INCREASE_WATER'
+                        ? t('water_heat_uv_boost', { days: String(Math.abs(outdoorWaterPlan.adjustmentDays)) })
+                        : null;
                     } else {
                       waterPulseText = `-${Math.abs(daysAway)}d`;
                       waterOverdue = true;
                       waterSubtext = outdoorWaterPlan.adjustmentDays !== 0
-                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d weather`
+                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d`
                         : null;
                     }
                   } else if (plant.lastWatered) {
@@ -675,22 +688,32 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                   const potMat = lv(plant.potMaterial as any);
 
                   const sunLabel = plant.sunExposure === 'FULL_SUN'
-                    ? 'Full Sun'
+                    ? t('sun_full_sun_short')
                     : plant.sunExposure === 'PARTIAL_SHADE'
-                      ? 'Part Shade'
+                      ? t('sun_partial_shade_short')
                       : plant.sunExposure === 'FULL_SHADE'
-                        ? 'Full Shade'
+                        ? t('sun_full_shade_short')
                         : null;
 
+                  const uvLevelKey = (() => {
+                    if (!outdoorWeather) return 'uv_low';
+                    const l = getUvRiskLevel(outdoorWeather.current.uvIndex);
+                    if (l === 'Extreme') return 'uv_extreme';
+                    if (l === 'Very High') return 'uv_very_high';
+                    if (l === 'High') return 'uv_high';
+                    if (l === 'Moderate') return 'uv_moderate';
+                    return 'uv_low';
+                  })();
+
                   const exposureDisplay = (isPlantOutdoor && outdoorWeather)
-                    ? `UV ${outdoorWeather.current.uvIndex.toFixed(1)} (${getUvRiskLevel(outdoorWeather.current.uvIndex)})${sunLabel ? ` · ${sunLabel}` : ''}`
+                    ? `UV ${outdoorWeather.current.uvIndex.toFixed(1)} (${t(uvLevelKey)})${sunLabel ? ` · ${sunLabel}` : ''}`
                     : (sunLabel
                       || lv(plant.windowExposure as any)
                       || (plant.minLightLux && plant.maxLightLux ? `${plant.minLightLux}–${plant.maxLightLux} Lux` : (plant.minLightLux ? `${plant.minLightLux}+ Lux` : t('lbl_na'))));
 
                   const showOutdoorTempSlot = isPlantOutdoor && outdoorWeather;
                   const weatherSummary = showOutdoorTempSlot
-                    ? `${Math.round(outdoorWeather.current.tempC)}°C · ${describeWeatherCode(outdoorWeather.current.weatherCode).label}`
+                    ? `${Math.round(outdoorWeather.current.tempC)}°C · ${t(`weather_${describeWeatherCode(outdoorWeather.current.weatherCode).kind}`)}`
                     : null;
 
                   return (
@@ -708,22 +731,22 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
                         <p className="text-[11px] font-medium text-md-on-surface-variant">
-                          {isPlantOutdoor && outdoorWeather ? 'Outdoor UV / Light:' : `${t('lbl_light') || 'Light'}:`}
+                          {isPlantOutdoor && outdoorWeather ? `${t('lbl_outdoor_uv_light')}:` : `${t('lbl_light') || 'Light'}:`}
                         </p>
                         <p className="text-sm font-bold text-md-on-surface truncate" title={exposureDisplay}>{exposureDisplay}</p>
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
                         <p className="text-[11px] font-medium text-md-on-surface-variant">
-                          {showOutdoorTempSlot ? 'Outdoor Weather:' : `${t('lbl_pot') || 'Pot'}:`}
+                          {showOutdoorTempSlot ? `${t('lbl_outdoor_weather')}:` : `${t('lbl_pot') || 'Pot'}:`}
                         </p>
                         <p className="text-sm font-bold text-md-on-surface truncate">
                           {showOutdoorTempSlot ? weatherSummary : (potMat ? `${potDisplay} ${potMat}` : potDisplay)}
                         </p>
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
-                        <p className="text-[11px] font-medium text-md-on-surface-variant">Pet Safety:</p>
+                        <p className="text-[11px] font-medium text-md-on-surface-variant">{t('lbl_pet_safety')}:</p>
                         <p className={`text-sm font-bold truncate ${plant.isPetSafe ? 'text-md-primary' : 'text-md-error'}`}>
-                          {plant.isPetSafe ? 'Pet Safe' : 'Toxic'}
+                          {plant.isPetSafe ? t('lbl_pet_safe') : t('lbl_toxic')}
                         </p>
                       </div>
                     </div>
@@ -1250,7 +1273,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                           </div>
                                           {outdoorWeather && outdoorWaterPlan && (
                                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                              Live Weather · {Math.round(outdoorWeather.current.tempC)}°C · UV {outdoorWeather.current.uvIndex.toFixed(1)}
+                                              {t('lbl_live_weather')} · {Math.round(outdoorWeather.current.tempC)}°C · UV {outdoorWeather.current.uvIndex.toFixed(1)}
                                             </span>
                                           )}
                                         </div>
@@ -1260,7 +1283,15 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                         {outdoorWeather && outdoorWaterPlan && (
                                           <div className={`space-y-1 text-xs leading-relaxed ${lv(plant.aiInsight) ? 'pt-2.5 border-t border-md-outline-variant/20' : ''}`}>
                                             <p className="font-bold text-md-on-surface">
-                                              {outdoorWaterPlan.headline} (Base {outdoorWaterPlan.baseIntervalDays}d → {outdoorWaterPlan.adjustedIntervalDays}d)
+                                              {outdoorWaterPlan.status === 'FROST_HOLD'
+                                                ? t('water_frost_hold')
+                                                : outdoorWaterPlan.status === 'SKIP_RAIN'
+                                                  ? t('water_skip_rain', { days: String(outdoorWaterPlan.adjustmentDays) })
+                                                  : outdoorWaterPlan.status === 'DELAY_RAIN'
+                                                    ? t('water_delay_rain', { days: String(outdoorWaterPlan.adjustmentDays) })
+                                                    : outdoorWaterPlan.status === 'INCREASE_WATER'
+                                                      ? t('water_heat_uv_boost', { days: String(Math.abs(outdoorWaterPlan.adjustmentDays)) })
+                                                      : t('water_on_schedule')} ({t('water_base_adapted', { base: String(outdoorWaterPlan.baseIntervalDays), adapted: String(outdoorWaterPlan.adjustedIntervalDays) })})
                                             </p>
                                             <p className="text-md-on-surface-variant">
                                               {outdoorWaterPlan.reason} {outdoorWaterPlan.arboristTip}
@@ -1492,22 +1523,20 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                         const estimatedTreePhase = (() => {
                           if (adjMonth === 11 || adjMonth === 0 || adjMonth === 1) {
                             return liveTemp != null && liveTemp <= 5
-                              ? `Winter Dormancy (${Math.round(liveTemp)}°C)`
-                              : 'Winter Dormancy (Chill Accumulation)';
+                              ? `${t('PHASE_WINTER_DORMANCY')} (${Math.round(liveTemp)}°C)`
+                              : t('season_winter_dormancy');
                           }
-                          if (adjMonth === 2 || adjMonth === 3) return 'Bud Break & Spring Blossom';
-                          if (adjMonth === 4 || adjMonth === 5) return 'Canopy Leaf-Out & Fruit Set';
-                          if (adjMonth === 6 || adjMonth === 7) return plant.edible ? 'Active Canopy & Fruit Ripening' : 'Peak Canopy & Summer Growth';
-                          if (adjMonth === 8 || adjMonth === 9) return 'Autumn Foliage & Senescence';
+                          if (adjMonth === 2 || adjMonth === 3) return t('season_bud_break');
+                          if (adjMonth === 4 || adjMonth === 5) return t('season_canopy_leaf_out');
+                          if (adjMonth === 6 || adjMonth === 7) return plant.edible ? t('season_fruit_ripening') : t('season_peak_canopy');
+                          if (adjMonth === 8 || adjMonth === 9) return t('season_autumn_color');
                           return liveTemp != null && liveTemp <= 6
-                            ? `Late Leaf Drop → Dormancy (${Math.round(liveTemp)}°C)`
-                            : 'Leaf Drop & Dormancy Entrance';
+                            ? `${t('season_leaf_drop')} (${Math.round(liveTemp)}°C)`
+                            : t('season_leaf_drop');
                         })();
 
                         const formatPhaseLabel = (phase?: string) => {
                           if (!phase) return t('lbl_na');
-                          if (isTree && TREE_PHENOPHASE_LABELS[phase]) return TREE_PHENOPHASE_LABELS[phase];
-                          if (TREE_PHENOPHASE_LABELS[phase]) return TREE_PHENOPHASE_LABELS[phase];
                           return t(`PHASE_${phase}` as any);
                         };
 
@@ -1516,53 +1545,53 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <section className="m3-card-elevated rounded-[28px] p-6 md:p-8 border border-md-outline-variant/30 space-y-6">
                                     <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">
-                                      {isTree ? 'Tree Phenology & Seasonal Milestones' : t('lbl_biological_milestones')}
+                                      {isTree ? t('lbl_tree_phenology_milestones') : t('lbl_biological_milestones')}
                                     </h3>
                                     {isTree ? (
                                       <div className="grid grid-cols-1 gap-6">
                                         <PassportItem
                                             icon={<Calendar className="w-4 h-4" />}
-                                            label="Current Seasonal Phase"
+                                            label={t('lbl_current_seasonal_phase')}
                                             value={estimatedTreePhase}
-                                            subValue={outdoorWeather ? 'Synced with live outdoor weather' : 'Based on calendar season'}
+                                            subValue={outdoorWeather ? t('lbl_synced_live_weather') : t('lbl_based_on_season')}
                                         />
                                         <PassportItem
                                             icon={<Sparkles className="w-4 h-4" />}
-                                            label="Bloom Season"
-                                            value={lv(plant.bloomSeason as any) || 'Spring'}
+                                            label={t('lbl_bloom_season')}
+                                            value={lv(plant.bloomSeason as any) || t('lbl_na')}
                                         />
                                         <PassportItem
                                             icon={<Wind className="w-4 h-4" />}
-                                            label="Dormancy Period"
-                                            value={lv(plant.dormancyPeriod as any) || 'Late Autumn – Winter'}
+                                            label={t('lbl_dormancy_period')}
+                                            value={lv(plant.dormancyPeriod as any) || t('PHASE_WINTER_DORMANCY')}
                                         />
                                         <PassportItem
                                             icon={<Scissors className="w-4 h-4" />}
-                                            label="Recommended Pruning Window"
-                                            value={lv(plant.pruningMonths as any) || 'Late Winter (Dormant Season)'}
+                                            label={t('lbl_pruning_window')}
+                                            value={lv(plant.pruningMonths as any) || t('PHASE_WINTER_DORMANCY')}
                                         />
                                         <PassportItem
                                             icon={<Thermometer className="w-4 h-4" />}
-                                            label="Hardiness & Frost Tolerance"
+                                            label={t('lbl_hardiness_frost')}
                                             value={
                                               plant.hardinessZoneMin
-                                                ? `USDA Zone ${plant.hardinessZoneMin}${plant.hardinessZoneMax ? `–${plant.hardinessZoneMax}` : '+'}${plant.frostFreeDaysMin ? ` · ${plant.frostFreeDaysMin}+ frost-free days` : ''}`
+                                                ? `USDA Zone ${plant.hardinessZoneMin}${plant.hardinessZoneMax ? `–${plant.hardinessZoneMax}` : '+'}${plant.frostFreeDaysMin ? ` · ${plant.frostFreeDaysMin}+ d` : ''}`
                                                 : (plant.minTemp != null ? `Min ${plant.minTemp}°C` : t('lbl_na'))
                                             }
                                         />
                                         <PassportItem
                                             icon={<Droplets className="w-4 h-4" />}
-                                            label="Last Hydration / Rainfall"
+                                            label={t('lbl_last_hydration_rain')}
                                             value={
                                               outdoorWaterPlan && outdoorWaterPlan.past72hRainMm >= 6
-                                                ? `Rain watered (${outdoorWaterPlan.past72hRainMm} mm in past 72h)`
+                                                ? t('water_rain_watered', { mm: String(outdoorWaterPlan.past72hRainMm) })
                                                 : (plant.lastWatered ? new Date(plant.lastWatered).toLocaleDateString() : t('lbl_na'))
                                             }
                                         />
                                         <PassportItem
                                             icon={<Dna className="w-4 h-4" />}
                                             label={t('lbl_propagation')}
-                                            value={lva(plant.propagationMethods as any)?.join(', ') || 'Grafting, Hardwood Cuttings, Seed'}
+                                            value={lva(plant.propagationMethods as any)?.join(', ') || t('lbl_na')}
                                         />
                                       </div>
                                     ) : (
@@ -1628,12 +1657,12 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                 </section>
 
                                 <InstructionStepsCard
-                                    title={isTree ? 'Pruning, Mulching & Root-Zone Care' : t('lbl_repotting_instructions')}
+                                    title={isTree ? t('lbl_pruning_mulching_care') : t('lbl_repotting_instructions')}
                                     icon={isTree ? <Scissors className="w-4 h-4" /> : <Sprout className="w-4 h-4" />}
                                     instructionsText={isTree ? (lv(plant.trainingAdvice as any) || lv(plant.repottingInstructions)) : lv(plant.repottingInstructions)}
                                     emptyIcon={isTree ? <Scissors className="w-6 h-6" /> : <Sprout className="w-6 h-6" />}
-                                    emptyTitle={isTree ? 'Pruning & Root-Zone Care' : t('lbl_repotting_instructions')}
-                                    emptyMessage={isTree ? 'Prune during late winter dormancy to maintain open canopy airflow; keep a 5–8 cm mulch ring away from the trunk flare.' : t('msg_no_repotting_instructions')}
+                                    emptyTitle={isTree ? t('lbl_pruning_mulching_care') : t('lbl_repotting_instructions')}
+                                    emptyMessage={isTree ? t('msg_tree_pruning_default') : t('msg_no_repotting_instructions')}
                                     onAddClick={() => setIsEditOpen(true)}
                                     addBtnText={t('btn_add_instructions')}
                                 />
@@ -1641,7 +1670,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
                             <section className="m3-card-elevated rounded-[28px] p-6 md:p-8 border border-md-outline-variant/30 space-y-6">
                                 <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">
-                                  {isTree ? 'Tree Phenophase Log (Bud Break → Dormancy)' : t('lbl_phenophase_tracking')}
+                                  {isTree ? t('lbl_tree_phenophase_log') : t('lbl_phenophase_tracking')}
                                 </h3>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left">

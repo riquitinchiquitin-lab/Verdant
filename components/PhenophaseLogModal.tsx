@@ -41,15 +41,15 @@ export const PhenophaseLogModal: React.FC<PhenophaseLogModalProps> = ({ isOpen, 
   ];
 
   const TREE_PHASES: { value: PhenophaseType; label: string; icon: React.ReactNode }[] = [
-    { value: 'BUD_BREAK', label: TREE_PHENOPHASE_LABELS.BUD_BREAK, icon: <Sprout className="w-5 h-5" /> },
-    { value: 'CANOPY_LEAF_OUT', label: TREE_PHENOPHASE_LABELS.CANOPY_LEAF_OUT, icon: <Trees className="w-5 h-5" /> },
-    { value: 'FULL_BLOOM', label: TREE_PHENOPHASE_LABELS.FULL_BLOOM, icon: <Flower2 className="w-5 h-5" /> },
-    { value: 'FRUIT_SET', label: TREE_PHENOPHASE_LABELS.FRUIT_SET, icon: <Sparkles className="w-5 h-5" /> },
-    { value: 'FRUIT_RIPENING', label: TREE_PHENOPHASE_LABELS.FRUIT_RIPENING, icon: <Sun className="w-5 h-5" /> },
-    { value: 'SEED_SET', label: TREE_PHENOPHASE_LABELS.SEED_SET, icon: <Wheat className="w-5 h-5" /> },
-    { value: 'AUTUMN_COLOR', label: TREE_PHENOPHASE_LABELS.AUTUMN_COLOR, icon: <Leaf className="w-5 h-5" /> },
-    { value: 'LEAF_DROP', label: TREE_PHENOPHASE_LABELS.LEAF_DROP, icon: <Wind className="w-5 h-5" /> },
-    { value: 'WINTER_DORMANCY', label: TREE_PHENOPHASE_LABELS.WINTER_DORMANCY, icon: <Snowflake className="w-5 h-5" /> },
+    { value: 'BUD_BREAK', label: t('PHASE_BUD_BREAK'), icon: <Sprout className="w-5 h-5" /> },
+    { value: 'CANOPY_LEAF_OUT', label: t('PHASE_CANOPY_LEAF_OUT'), icon: <Trees className="w-5 h-5" /> },
+    { value: 'FULL_BLOOM', label: t('PHASE_FULL_BLOOM'), icon: <Flower2 className="w-5 h-5" /> },
+    { value: 'FRUIT_SET', label: t('PHASE_FRUIT_SET'), icon: <Sparkles className="w-5 h-5" /> },
+    { value: 'FRUIT_RIPENING', label: t('PHASE_FRUIT_RIPENING'), icon: <Sun className="w-5 h-5" /> },
+    { value: 'SEED_SET', label: t('PHASE_SEED_SET'), icon: <Wheat className="w-5 h-5" /> },
+    { value: 'AUTUMN_COLOR', label: t('PHASE_AUTUMN_COLOR'), icon: <Leaf className="w-5 h-5" /> },
+    { value: 'LEAF_DROP', label: t('PHASE_LEAF_DROP'), icon: <Wind className="w-5 h-5" /> },
+    { value: 'WINTER_DORMANCY', label: t('PHASE_WINTER_DORMANCY'), icon: <Snowflake className="w-5 h-5" /> },
   ];
 
   const filteredPhases = isTree

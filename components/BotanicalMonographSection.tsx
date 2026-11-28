@@ -71,50 +71,46 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     const usesList = [];
 
     if (isTree) {
-      // 1. Canopy Shade, Microclimate Cooling & Carbon Sequestration
       usesList.push({
         id: 'canopy_microclimate',
-        title: 'Canopy Shade & Carbon Sequestration',
-        description: 'Provides dense overhead shade that lowers surrounding surface temperatures through foliar evapotranspiration, intercepts direct UV radiation, captures airborne particulates, and sequesters atmospheric CO₂ in woody biomass.',
+        title: t('tree_use_canopy_title'),
+        description: t('tree_use_canopy_desc'),
         icon: <Wind className="w-4 h-4 text-teal-500" />
       });
 
-      // 2. Landscape Architecture & Yard Specimen Framing
       usesList.push({
         id: 'landscape_architecture',
-        title: 'Landscape Architecture & Windbreak',
-        description: `Cultivated as a structural focal tree in ${isOutdoor && lv(plant.room as any) ? lv(plant.room as any).toLowerCase() : 'front yards, back yards, and estates'}. Establishes multi-decade curb appeal, acoustic dampening, visual privacy screening, and natural windbreak protection.`,
+        title: t('tree_use_landscape_title'),
+        description: t('tree_use_landscape_desc'),
         icon: <Trees className="w-4 h-4 text-emerald-600" />
       });
 
-      // 3. Stormwater Interception & Urban Ecology
       usesList.push({
         id: 'stormwater_ecology',
-        title: 'Stormwater Retention & Wildlife Habitat',
-        description: 'Broad crown and deep woody root network intercept heavy rainfall, reduce soil erosion and runoff, foster symbiotic mycorrhizal soil webs, and provide essential nesting canopy and forage for birds and pollinators.',
+        title: t('tree_use_stormwater_title'),
+        description: t('tree_use_stormwater_desc'),
         icon: <CloudRain className="w-4 h-4 text-sky-500" />
       });
 
-      // 4. Orchard / Seasonal Interest / Climate Resilience
       if (plant.edible) {
         usesList.push({
           id: 'orchard_harvest',
-          title: 'Orchard Cultivation & Culinary Harvest',
-          description: 'Valued in home orchards and edible landscapes for seasonal fruit or nut production alongside ornamental spring blossoms and deep-rooted perennial resilience.',
+          title: t('tree_use_orchard_title'),
+          description: t('tree_use_orchard_desc'),
           icon: <Sun className="w-4 h-4 text-amber-500" />
         });
       } else if (plant.droughtTolerant) {
         usesList.push({
           id: 'climate_resilience',
-          title: 'Drought-Resilient Urban Forestry',
-          description: 'Once established with deep root-zone irrigation, tolerates extended dry spells and high summer UV exposure with minimal supplemental watering.',
+          title: t('tree_use_drought_title'),
+          description: t('tree_use_drought_desc'),
           icon: <Sun className="w-4 h-4 text-amber-500" />
         });
       } else {
         usesList.push({
           id: 'seasonal_interest',
-          title: 'Four-Season Ornamental & Soil Stabilization',
-          description: 'Offers year-round structural form, seasonal foliage transitions, and expansive root-zone anchorage that stabilizes yard slopes and garden beds.',
+          title: t('tree_use_seasonal_title'),
+          description: t('tree_use_seasonal_desc'),
           icon: <MapPin className="w-4 h-4 text-indigo-500" />
         });
       }
@@ -477,9 +473,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
               {t('lbl_cultivation_and_uses') || 'Cultivation, Applications & Practical Uses'}
             </h3>
             <p className="text-xs text-md-on-surface-variant">
-              {isTree
-                ? 'Urban forestry, shade canopy, carbon sequestration, wildlife habitat, and landscape arboriculture'
-                : 'Interior landscaping, air purification, horticulture, and traditional ethnobotanical applications'}
+              {isTree ? t('lbl_tree_cultivation_subtitle') : t('lbl_plant_cultivation_subtitle')}
             </p>
           </div>
         </div>
@@ -560,9 +554,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
               {t('lbl_cultural_significance') || 'Cultural Significance, Symbolism & Folklore'}
             </h3>
             <p className="text-xs text-md-on-surface-variant">
-              {isTree
-                ? 'Arboricultural heritage, ecological symbolism, folklore, and generational landscape legacy'
-                : 'Traditional symbolism, Feng Shui energy placement, folklore, and heritage'}
+              {isTree ? t('lbl_tree_cultural_subtitle') : t('lbl_plant_cultural_subtitle')}
             </p>
           </div>
         </div>
@@ -575,15 +567,15 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
           <div className="flex flex-wrap gap-2 pt-2 border-t border-md-outline-variant/20 text-xs">
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>{isTree ? 'Generational Longevity' : 'Resilience & Fortitude'}</span>
+              <span>{isTree ? t('badge_gen_longevity') : t('badge_resilience')}</span>
             </span>
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>{isTree ? 'Canopy Shelter & Shade' : 'Protective Energy (Chi)'}</span>
+              <span>{isTree ? t('badge_canopy_shelter') : t('badge_protective_chi')}</span>
             </span>
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>{isTree ? 'Ecological Keystone' : 'Endurance & Longevity'}</span>
+              <span>{isTree ? t('badge_eco_keystone') : t('badge_endurance')}</span>
             </span>
           </div>
         </div>
