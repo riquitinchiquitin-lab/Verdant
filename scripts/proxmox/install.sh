@@ -22,6 +22,7 @@ apt-get install -y curl git build-essential python3 unattended-upgrades
 echo "Installing Node.js v${NODE_VERSION}..."
 curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash -
 apt-get install -y nodejs
+npm install -g npm@latest >/dev/null 2>&1 || true
 
 # --- Setup Application ---
 echo "Setting up Verdant application in ${APP_DIR}..."

@@ -98,6 +98,9 @@ if [ "${NODE_MAJOR:-0}" -lt 24 ] && [[ $EUID -eq 0 ]] && command -v apt-get >/de
   apt-get clean >/dev/null 2>&1 || true
   echo -e "${GREEN}✓ Upgraded to Node.js $(node -v)${NC}"
 fi
+if [[ $EUID -eq 0 ]]; then
+  npm install -g npm@latest >/dev/null 2>&1 || true
+fi
 npm install --legacy-peer-deps --no-audit
 
 # 3. Build production bundle (Vite) & prune devDependencies

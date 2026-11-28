@@ -116,6 +116,7 @@ if [ "$IS_DOCKER" = false ]; then
     apt-get clean >/dev/null 2>&1 || true
     echo -e "${GREEN}✓ Upgraded to Node.js $(node -v)${NC}"
   fi
+  npm install -g npm@latest >/dev/null 2>&1 || true
   npm install --legacy-peer-deps --no-audit
   npm run build
   npm prune --omit=dev --legacy-peer-deps >/dev/null 2>&1 || true
