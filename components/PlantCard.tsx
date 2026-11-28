@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Plant } from '../types';
 import { Button } from './ui/Button';
 import { useLanguage } from '../context/LanguageContext';
@@ -8,6 +8,8 @@ import { generateUUID } from '../services/crypto';
 import { Droplets, Star, Check, RefreshCw, Sun, Thermometer, Wind, Globe, Tag, Printer, Sprout, TreePine } from 'lucide-react';
 import { refreshPlantRecord } from '../services/plantAi';
 import { isPlantTree } from '../utils/botanicalCategory';
+import { isOutdoorLocation } from '../constants';
+import { fetchOutdoorWeather, computeAdaptiveWateringPlan, OutdoorWeatherData } from '../services/weatherService';
 import { PrintLabelModal } from './PrintLabelModal';
 import { useAuth } from '../context/AuthContext';
 
@@ -20,7 +22,7 @@ interface PlantCardProps {
 
 export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', showActions = true, onClick }) => {
   const { t, language, lv } = useLanguage();
-  const { addLog, updatePlant, deletePlant, setAlertMessage, getEffectiveApiKey } = usePlants();
+  const { addLog, updatePlant, deletePlant, setAlertMessage, getEffectiveApiKey, houses } = usePlants();
   const { user } = useAuth();
   const isAdmin = user?.role === 'OWNER' || user?.role === 'CO_CEO';
 
@@ -97,7 +99,98 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
     }
   };
 
+  const isOutdoorSpecimen = useMemo(() => {
+    const roomStr = lv(plant.room as any);
+    return plant.placement === 'OUTDOOR' || isOutdoorLocation(roomStr) || isPlantTree(plant);
+  }, [plant.placement, plant.room, plant.specimenType, plant.species, plant.family, plant.genus, plant.category, plant.growthHabit, lv]);
+
+  const weatherHouse = useMemo(() => {
+    if (!houses || houses.length === 0) return null;
+    const direct = houses.find(h => h.id === (plant.houseId || user?.houseId));
+    if (direct && direct.latitude != null && direct.longitude != null) return direct;
+    return houses.find(h => h.latitude != null && h.longitude != null) || null;
+  }, [houses, plant.houseId, user?.houseId]);
+
+  const [outdoorWeather, setOutdoorWeather] = useState<OutdoorWeatherData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOutdoorSpecimen || !weatherHouse || weatherHouse.latitude == null || weatherHouse.longitude == null) {
+      setOutdoorWeather(null);
+      return;
+    }
+    fetchOutdoorWeather(weatherHouse.latitude, weatherHouse.longitude)
+      .then((data) => {
+        if (!cancelled) setOutdoorWeather(data);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isOutdoorSpecimen, weatherHouse?.latitude, weatherHouse?.longitude]);
+
+  const outdoorWaterPlan = useMemo(() => {
+    if (!isOutdoorSpecimen || !outdoorWeather) return null;
+    return computeAdaptiveWateringPlan(plant as Plant, outdoorWeather);
+  }, [isOutdoorSpecimen, outdoorWeather, plant]);
+
   const status = useMemo(() => {
+    // 1. Live Outdoor Weather Adaptive Watering Plan (matches PlantDetailsModal Care Pulse Bar)
+    if (outdoorWaterPlan) {
+      if (outdoorWaterPlan.status === 'FROST_HOLD') {
+        return {
+          label: t('water_frost_hold_short'),
+          color: 'bg-sky-100 text-sky-900 dark:bg-sky-900/60 dark:text-sky-200 border-sky-500/20',
+          percent: 100,
+          daysLeft: outdoorWaterPlan.adjustedDaysDue > 0 ? outdoorWaterPlan.adjustedDaysDue : t('water_frost_hold_short'),
+          isFrostHold: true,
+          subtext: outdoorWeather ? `${Math.round(outdoorWeather.current.tempC)}°C` : null,
+        };
+      }
+
+      const daysLeftNum = outdoorWaterPlan.adjustedDaysDue;
+      const intervalDays = Math.max(1, outdoorWaterPlan.adjustedIntervalDays);
+      const percent = daysLeftNum <= 0
+        ? 0
+        : Math.max(8, Math.min(100, (daysLeftNum / intervalDays) * 100));
+
+      let subtext: string | null = null;
+      if ((outdoorWaterPlan.status === 'SKIP_RAIN' || outdoorWaterPlan.status === 'DELAY_RAIN') && daysLeftNum > 0) {
+        subtext = outdoorWaterPlan.past72hRainMm >= 6
+          ? t('water_rain_watered', { mm: String(outdoorWaterPlan.past72hRainMm) })
+          : t('water_delay_rain', { days: String(outdoorWaterPlan.adjustmentDays) });
+      } else if (outdoorWaterPlan.status === 'INCREASE_WATER' && daysLeftNum <= 0) {
+        subtext = t('water_heat_uv_boost', { days: String(Math.abs(outdoorWaterPlan.adjustmentDays)) });
+      }
+
+      if (daysLeftNum <= 0) {
+        return {
+          label: t('status_thirsty'),
+          color: 'bg-md-error-container text-md-on-error-container border-md-error/20',
+          percent: 0,
+          daysLeft: 0,
+          isFrostHold: false,
+          subtext,
+        };
+      }
+      if (daysLeftNum <= 2) {
+        return {
+          label: t('status_soon'),
+          color: 'bg-amber-100 text-amber-950 dark:bg-amber-900/60 dark:text-amber-200 border-amber-500/20',
+          percent,
+          daysLeft: daysLeftNum,
+          isFrostHold: false,
+          subtext,
+        };
+      }
+      return {
+        label: t('status_stable'),
+        color: 'bg-md-primary-container text-md-on-primary-container border-md-primary/20',
+        percent,
+        daysLeft: daysLeftNum,
+        isFrostHold: false,
+        subtext,
+      };
+    }
+
     let effectiveInterval = plant.wateringInterval;
     
     if (!effectiveInterval) {
@@ -118,9 +211,9 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
 
     if (!effectiveLastWatered) {
       if (!showActions) {
-        return { label: t('lbl_new_specimen'), color: 'bg-md-tertiary-container text-md-on-tertiary-container border-md-tertiary/20', percent: 0, daysLeft: '?' };
+        return { label: t('lbl_new_specimen'), color: 'bg-md-tertiary-container text-md-on-tertiary-container border-md-tertiary/20', percent: 0, daysLeft: '?', isFrostHold: false, subtext: null };
       }
-      return { label: t('status_data_needed'), color: 'bg-md-secondary-container text-md-on-secondary-container border-md-outline-variant/40', percent: 0, daysLeft: '?' };
+      return { label: t('status_data_needed'), color: 'bg-md-secondary-container text-md-on-secondary-container border-md-outline-variant/40', percent: 0, daysLeft: '?', isFrostHold: false, subtext: null };
     }
 
     const lastDate = new Date(effectiveLastWatered);
@@ -147,10 +240,10 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
       }
     }
 
-    if (daysLeftNum <= 0) return { label: t('status_thirsty'), color: 'bg-md-error-container text-md-on-error-container border-md-error/20', percent: 0, daysLeft: 0 };
-    if (daysLeftNum <= 2) return { label: t('status_soon'), color: 'bg-amber-100 text-amber-950 dark:bg-amber-900/60 dark:text-amber-200 border-amber-500/20', percent, daysLeft: daysLeftNum };
-    return { label: t('status_stable'), color: 'bg-md-primary-container text-md-on-primary-container border-md-primary/20', percent, daysLeft: daysLeftNum };
-  }, [plant.lastWatered, plant.wateringInterval, plant.logs, t, showActions]);
+    if (daysLeftNum <= 0) return { label: t('status_thirsty'), color: 'bg-md-error-container text-md-on-error-container border-md-error/20', percent: 0, daysLeft: 0, isFrostHold: false, subtext: null };
+    if (daysLeftNum <= 2) return { label: t('status_soon'), color: 'bg-amber-100 text-amber-950 dark:bg-amber-900/60 dark:text-amber-200 border-amber-500/20', percent, daysLeft: daysLeftNum, isFrostHold: false, subtext: null };
+    return { label: t('status_stable'), color: 'bg-md-primary-container text-md-on-primary-container border-md-primary/20', percent, daysLeft: daysLeftNum, isFrostHold: false, subtext: null };
+  }, [outdoorWaterPlan, outdoorWeather, plant.lastWatered, plant.wateringInterval, plant.logs, plant.createdAt, t, showActions]);
 
   const getAdvice = (type: 'moisture' | 'light' | 'temp' | 'humidity') => {
     const field = `${type}Advice` as keyof Plant;
@@ -240,7 +333,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
                           <p className="text-[11px] text-md-on-surface-variant truncate">
                               {[
                                   plant.family,
-                                  lv(plant.growthHabit as any) || (isPlantTree(plant) ? 'Tree' : null)
+                                  lv(plant.growthHabit as any) || (isPlantTree(plant) ? t('lbl_tree') : null)
                               ].filter(Boolean).join(' · ')}
                           </p>
                       )}
@@ -342,22 +435,31 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
                         )}
                         {plant.droughtTolerant && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-md-secondary-container/70 text-md-on-secondary-container">
-                                Drought Tolerant
+                                {t('lbl_drought_tolerant')}
                             </span>
                         )}
                     </div>
                 )}
 
                 <div className="space-y-1.5">
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-medium text-md-on-surface-variant">{t('lbl_hydration')}</span>
-                        <span className={`text-xs font-semibold ${status.daysLeft === 0 ? 'text-md-error' : status.daysLeft === '?' ? 'text-md-on-surface-variant' : 'text-md-primary'}`}>
-                            {status.daysLeft === 0 ? t('status_due_now') : status.daysLeft === '?' ? '?' : `${status.daysLeft}d`}
+                    <div className="flex justify-between items-center gap-2">
+                        <span className="text-xs font-medium text-md-on-surface-variant shrink-0">{t('lbl_hydration')}</span>
+                        <span className={`text-xs font-semibold truncate text-right ${status.isFrostHold ? 'text-sky-600 dark:text-sky-400' : status.daysLeft === 0 ? 'text-md-error' : status.daysLeft === '?' ? 'text-md-on-surface-variant' : 'text-md-primary'}`}>
+                            {status.isFrostHold
+                                ? t('water_frost_hold_short')
+                                : status.daysLeft === 0
+                                    ? t('status_due_now')
+                                    : status.daysLeft === '?'
+                                        ? '?'
+                                        : `${status.daysLeft}d`}
+                            {status.subtext && (
+                                <span className="text-[10px] font-normal text-md-on-surface-variant ml-1">({status.subtext})</span>
+                            )}
                         </span>
                     </div>
                     <div className="h-1.5 w-full bg-md-surface-container-highest rounded-full overflow-hidden">
                         <div 
-                            className={`h-full rounded-full transition-all duration-700 ${status.daysLeft === 0 ? 'bg-md-error animate-pulse' : 'bg-md-primary'}`} 
+                            className={`h-full rounded-full transition-all duration-700 ${status.isFrostHold ? 'bg-sky-500' : status.daysLeft === 0 ? 'bg-md-error animate-pulse' : 'bg-md-primary'}`} 
                             style={{ width: `${status.percent}%` }} 
                         />
                     </div>

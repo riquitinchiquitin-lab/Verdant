@@ -4,6 +4,7 @@
 
 export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
+    lbl_tree: "Tree",
     cat_health_safety: "Health & Safety",
     lbl_canadian_dist: "Canadian Distribution (VASCAN)",
     lbl_attracts: "Attracts:",
@@ -147,6 +148,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   fr: {
+    lbl_tree: "Arbre",
     cat_health_safety: "Santé et sécurité",
     lbl_canadian_dist: "Répartition canadienne (VASCAN)",
     lbl_attracts: "Attire :",
@@ -290,6 +292,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   es: {
+    lbl_tree: "Árbol",
     cat_health_safety: "Salud y seguridad",
     lbl_canadian_dist: "Distribución en Canadá (VASCAN)",
     lbl_attracts: "Atrae:",
@@ -433,6 +436,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   de: {
+    lbl_tree: "Baum",
     cat_health_safety: "Gesundheit & Sicherheit",
     lbl_canadian_dist: "Kanadische Verbreitung (VASCAN)",
     lbl_attracts: "Zieht an:",
@@ -576,6 +580,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   pt: {
+    lbl_tree: "Árvore",
     cat_health_safety: "Saúde e Segurança",
     lbl_canadian_dist: "Distribuição no Canadá (VASCAN)",
     lbl_attracts: "Atrai:",
@@ -719,6 +724,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   zh: {
+    lbl_tree: "树木",
     cat_health_safety: "健康与安全",
     lbl_canadian_dist: "加拿大分布 (VASCAN)",
     lbl_attracts: "吸引：",
@@ -862,6 +868,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   ja: {
+    lbl_tree: "樹木",
     cat_health_safety: "健康と安全",
     lbl_canadian_dist: "カナダ分布 (VASCAN)",
     lbl_attracts: "誘引する生物：",
@@ -1005,6 +1012,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   ko: {
+    lbl_tree: "나무",
     cat_health_safety: "건강 및 안전",
     lbl_canadian_dist: "캐나다 분포 (VASCAN)",
     lbl_attracts: "유인 대상:",
@@ -1148,6 +1156,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   id: {
+    lbl_tree: "Pohon",
     cat_health_safety: "Kesehatan & Keamanan",
     lbl_canadian_dist: "Distribusi Kanada (VASCAN)",
     lbl_attracts: "Menarik:",
@@ -1291,6 +1300,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   vi: {
+    lbl_tree: "Cây thân gỗ",
     cat_health_safety: "Sức khỏe & An toàn",
     lbl_canadian_dist: "Phân bố tại Canada (VASCAN)",
     lbl_attracts: "Thu hút:",
@@ -1434,6 +1444,7 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   tl: {
+    lbl_tree: "Puno",
     cat_health_safety: "Kalusugan at Kaligtasan",
     lbl_canadian_dist: "Distribusyon sa Canada (VASCAN)",
     lbl_attracts: "Umaakit ng:",

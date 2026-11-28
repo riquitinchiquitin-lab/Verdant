@@ -140,6 +140,8 @@ function parseOpenMeteoResponse(raw: any): OutdoorWeatherData {
   };
 }
 
+const inFlightWeatherRequests = new Map<string, Promise<OutdoorWeatherData | null>>();
+
 export async function fetchOutdoorWeather(lat: number, lng: number): Promise<OutdoorWeatherData | null> {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
@@ -148,29 +150,39 @@ export async function fetchOutdoorWeather(lat: number, lng: number): Promise<Out
     return cached.data;
   }
 
-  try {
-    let res = await fetch(`/api/weather?lat=${encodeURIComponent(lat.toFixed(4))}&lng=${encodeURIComponent(lng.toFixed(4))}`);
-    if (!res.ok) {
-      // Fallback to direct Open-Meteo call if local proxy isn't reachable
-      const params = new URLSearchParams({
-        latitude: lat.toFixed(4),
-        longitude: lng.toFixed(4),
-        current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m,uv_index,is_day',
-        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_speed_10m_max,et0_fao_evapotranspiration',
-        past_days: '3',
-        forecast_days: '7',
-        timezone: 'auto'
-      });
-      res = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
+  const existing = inFlightWeatherRequests.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      let res = await fetch(`/api/weather?lat=${encodeURIComponent(lat.toFixed(4))}&lng=${encodeURIComponent(lng.toFixed(4))}`);
+      if (!res.ok) {
+        // Fallback to direct Open-Meteo call if local proxy isn't reachable
+        const params = new URLSearchParams({
+          latitude: lat.toFixed(4),
+          longitude: lng.toFixed(4),
+          current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m,uv_index,is_day',
+          daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_speed_10m_max,et0_fao_evapotranspiration',
+          past_days: '3',
+          forecast_days: '7',
+          timezone: 'auto'
+        });
+        res = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
+      }
+      if (!res.ok) return null;
+      const raw = await res.json();
+      const parsed = parseOpenMeteoResponse(raw);
+      clientWeatherCache.set(key, { data: parsed, expiresAt: Date.now() + 25 * 60 * 1000 });
+      return parsed;
+    } catch {
+      return null;
+    } finally {
+      inFlightWeatherRequests.delete(key);
     }
-    if (!res.ok) return null;
-    const raw = await res.json();
-    const parsed = parseOpenMeteoResponse(raw);
-    clientWeatherCache.set(key, { data: parsed, expiresAt: Date.now() + 25 * 60 * 1000 });
-    return parsed;
-  } catch {
-    return null;
-  }
+  })();
+
+  inFlightWeatherRequests.set(key, promise);
+  return promise;
 }
 
 export function computeAdaptiveWateringPlan(
