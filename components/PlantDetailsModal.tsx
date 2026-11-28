@@ -31,6 +31,13 @@ import { CultivationCareSpecs } from './CultivationCareSpecs';
 import { BotanicalMonographSection } from './BotanicalMonographSection';
 import { OutdoorWeatherPanel } from './OutdoorWeatherPanel';
 import { isOutdoorLocation } from '../constants';
+import {
+  OutdoorWeatherData,
+  fetchOutdoorWeather,
+  computeAdaptiveWateringPlan,
+  getUvRiskLevel,
+  describeWeatherCode
+} from '../services/weatherService';
 import { InstructionStepsCard } from './InstructionStepsCard';
 import { GrowthLogModal } from './GrowthLogModal';
 import { PrintLabelModal } from './PrintLabelModal';
@@ -129,6 +136,33 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
   const addPhotoInputRef = useRef<HTMLInputElement>(null);
   
   const plant = useMemo(() => plants.find(p => p.id === initialPlant?.id) || initialPlant, [plants, initialPlant]);
+  const [outdoorWeather, setOutdoorWeather] = useState<OutdoorWeatherData | null>(null);
+
+  const assignedHouse = useMemo(
+    () => (plant?.houseId ? houses.find(h => h.id === plant.houseId) || null : null),
+    [houses, plant?.houseId]
+  );
+
+  const isPlantOutdoor = useMemo(
+    () => (plant ? isOutdoorLocation(lv(plant.room as any), plant.placement) : false),
+    [plant, lv]
+  );
+
+  useEffect(() => {
+    setOutdoorWeather(null);
+    if (!isOpen || !plant || !isPlantOutdoor) return;
+    if (assignedHouse?.latitude == null || assignedHouse?.longitude == null) return;
+    let cancelled = false;
+    fetchOutdoorWeather(assignedHouse.latitude, assignedHouse.longitude).then((data) => {
+      if (!cancelled && data) setOutdoorWeather(data);
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, plant?.id, isPlantOutdoor, assignedHouse?.latitude, assignedHouse?.longitude]);
+
+  const outdoorWaterPlan = useMemo(
+    () => (plant && isPlantOutdoor && outdoorWeather ? computeAdaptiveWateringPlan(plant, outdoorWeather) : null),
+    [plant, isPlantOutdoor, outdoorWeather]
+  );
 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
@@ -520,10 +554,39 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
                 {/* UNIFIED CARE PULSE BAR */}
                 {(() => {
-                  const interval = plant.wateringInterval || 7;
+                  const isTree = isPlantTree(plant);
+                  const interval = outdoorWaterPlan ? outdoorWaterPlan.adjustedIntervalDays : (plant.wateringInterval || (isTree ? 10 : 7));
                   let waterPulseText = `${interval}d`;
                   let waterOverdue = false;
-                  if (plant.lastWatered) {
+                  let waterSubtext: string | null = null;
+
+                  if (outdoorWaterPlan) {
+                    const daysAway = outdoorWaterPlan.adjustedDaysDue;
+                    if (outdoorWaterPlan.status === 'FROST_HOLD') {
+                      waterPulseText = 'Frost Hold';
+                      waterOverdue = false;
+                      waterSubtext = `${Math.round(outdoorWeather!.current.tempC)}°C`;
+                    } else if (outdoorWaterPlan.status === 'SKIP_RAIN' && daysAway > 0) {
+                      waterPulseText = `${daysAway}d`;
+                      waterOverdue = false;
+                      waterSubtext = `Rain +${outdoorWaterPlan.adjustmentDays}d`;
+                    } else if (daysAway > 0) {
+                      waterPulseText = `${daysAway}d`;
+                      waterSubtext = outdoorWaterPlan.adjustmentDays !== 0
+                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d weather`
+                        : null;
+                    } else if (daysAway === 0) {
+                      waterPulseText = t('due_today');
+                      waterOverdue = true;
+                      waterSubtext = outdoorWaterPlan.status === 'INCREASE_WATER' ? 'Heat/UV boost' : null;
+                    } else {
+                      waterPulseText = `-${Math.abs(daysAway)}d`;
+                      waterOverdue = true;
+                      waterSubtext = outdoorWaterPlan.adjustmentDays !== 0
+                        ? `${outdoorWaterPlan.adjustmentDays > 0 ? '+' : ''}${outdoorWaterPlan.adjustmentDays}d weather`
+                        : null;
+                    }
+                  } else if (plant.lastWatered) {
                     const nextWaterMs = new Date(plant.lastWatered).getTime() + interval * 86400000;
                     const daysAway = Math.ceil((nextWaterMs - Date.now()) / 86400000);
                     if (daysAway > 0) waterPulseText = `${daysAway}d`;
@@ -535,27 +598,57 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                     ? `${plant.lastPotSizeCm || '--'}cm`
                     : (plant.lastPotSize ? String(plant.lastPotSize) : t('lbl_na'));
                   const potMat = lv(plant.potMaterial as any);
-                  const exposureDisplay = lv(plant.windowExposure as any)
-                    || (plant.minLightLux && plant.maxLightLux ? `${plant.minLightLux}–${plant.maxLightLux} Lux` : (plant.minLightLux ? `${plant.minLightLux}+ Lux` : t('lbl_na')));
+
+                  const sunLabel = plant.sunExposure === 'FULL_SUN'
+                    ? 'Full Sun'
+                    : plant.sunExposure === 'PARTIAL_SHADE'
+                      ? 'Part Shade'
+                      : plant.sunExposure === 'FULL_SHADE'
+                        ? 'Full Shade'
+                        : null;
+
+                  const exposureDisplay = (isPlantOutdoor && outdoorWeather)
+                    ? `UV ${outdoorWeather.current.uvIndex.toFixed(1)} (${getUvRiskLevel(outdoorWeather.current.uvIndex)})${sunLabel ? ` · ${sunLabel}` : ''}`
+                    : (sunLabel
+                      || lv(plant.windowExposure as any)
+                      || (plant.minLightLux && plant.maxLightLux ? `${plant.minLightLux}–${plant.maxLightLux} Lux` : (plant.minLightLux ? `${plant.minLightLux}+ Lux` : t('lbl_na'))));
+
+                  const showOutdoorTempSlot = isPlantOutdoor && outdoorWeather;
+                  const weatherSummary = showOutdoorTempSlot
+                    ? `${Math.round(outdoorWeather.current.tempC)}°C · ${describeWeatherCode(outdoorWeather.current.weatherCode).label}`
+                    : null;
 
                   return (
                     <div className="bg-md-surface-container rounded-[20px] border border-md-outline-variant/25 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-md-outline-variant/25">
                       <div className="px-4 py-3 space-y-0.5">
                         <p className="text-[11px] font-medium text-md-on-surface-variant">{t('lbl_next_water') || 'Next Water'}:</p>
-                        <p className={`text-sm font-bold truncate ${waterOverdue ? 'text-md-error' : 'text-md-on-surface'}`}>{waterPulseText}</p>
+                        <div className="flex items-baseline gap-1.5">
+                          <p className={`text-sm font-bold truncate ${waterOverdue ? 'text-md-error' : outdoorWaterPlan && outdoorWaterPlan.adjustmentDays > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-md-on-surface'}`}>
+                            {waterPulseText}
+                          </p>
+                          {waterSubtext && (
+                            <span className="text-[10px] font-semibold text-md-on-surface-variant truncate">({waterSubtext})</span>
+                          )}
+                        </div>
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
-                        <p className="text-[11px] font-medium text-md-on-surface-variant">{t('lbl_light') || 'Light'}:</p>
-                        <p className="text-sm font-bold text-md-on-surface truncate">{exposureDisplay}</p>
+                        <p className="text-[11px] font-medium text-md-on-surface-variant">
+                          {isPlantOutdoor && outdoorWeather ? 'Outdoor UV / Light:' : `${t('lbl_light') || 'Light'}:`}
+                        </p>
+                        <p className="text-sm font-bold text-md-on-surface truncate" title={exposureDisplay}>{exposureDisplay}</p>
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
-                        <p className="text-[11px] font-medium text-md-on-surface-variant">{t('lbl_pot') || 'Pot'}:</p>
-                        <p className="text-sm font-bold text-md-on-surface truncate">{potMat ? `${potDisplay} ${potMat}` : potDisplay}</p>
+                        <p className="text-[11px] font-medium text-md-on-surface-variant">
+                          {showOutdoorTempSlot ? 'Outdoor Weather:' : `${t('lbl_pot') || 'Pot'}:`}
+                        </p>
+                        <p className="text-sm font-bold text-md-on-surface truncate">
+                          {showOutdoorTempSlot ? weatherSummary : (potMat ? `${potDisplay} ${potMat}` : potDisplay)}
+                        </p>
                       </div>
                       <div className="px-4 py-3 space-y-0.5">
-                        <p className="text-[11px] font-medium text-md-on-surface-variant">{t('lbl_pet_safety_short') || 'Pet Safety'}:</p>
+                        <p className="text-[11px] font-medium text-md-on-surface-variant">Pet Safety:</p>
                         <p className={`text-sm font-bold truncate ${plant.isPetSafe ? 'text-md-primary' : 'text-md-error'}`}>
-                          {plant.isPetSafe ? (t('lbl_pet_safe') || 'Pet Safe') : (t('lbl_toxic_short') || 'Toxic')}
+                          {plant.isPetSafe ? 'Pet Safe' : 'Toxic'}
                         </p>
                       </div>
                     </div>
@@ -920,10 +1013,12 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                     </section>
 
                                     {/* OUTDOOR WEATHER, UV, FORECAST & ADAPTIVE WATERING TELEMETRY */}
-                                    {isOutdoorLocation(lv(plant.room as any), plant.placement) && (
+                                    {isPlantOutdoor && (
                                       <OutdoorWeatherPanel
                                         plant={plant}
-                                        house={houses.find(h => h.id === plant.houseId) || null}
+                                        house={assignedHouse}
+                                        externalWeather={outdoorWeather}
+                                        onWeatherLoaded={setOutdoorWeather}
                                         onUpdateHouseCoords={async (hId, lat, lng) => {
                                           await updateHouse(hId, { latitude: lat, longitude: lng });
                                         }}
@@ -1071,13 +1166,32 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                         </section>
                                     )}
 
-                                    {lv(plant.aiInsight) && (
-                                      <section className="rounded-[24px] p-5 bg-md-secondary-container/30 border border-md-outline-variant/25 space-y-2">
-                                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-md-primary">
-                                          <Sparkles className="w-4 h-4" />
-                                          <span>{t('lbl_botanical_insight') || 'Botanical Insight'}</span>
+                                    {(lv(plant.aiInsight) || (outdoorWeather && outdoorWaterPlan)) && (
+                                      <section className="rounded-[24px] p-5 bg-md-secondary-container/30 border border-md-outline-variant/25 space-y-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-md-primary">
+                                            <Sparkles className="w-4 h-4" />
+                                            <span>{t('lbl_botanical_insight') || 'Botanical Insight'}</span>
+                                          </div>
+                                          {outdoorWeather && outdoorWaterPlan && (
+                                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                              Live Weather · {Math.round(outdoorWeather.current.tempC)}°C · UV {outdoorWeather.current.uvIndex.toFixed(1)}
+                                            </span>
+                                          )}
                                         </div>
-                                        <p className="text-xs sm:text-sm text-md-on-surface leading-relaxed">{lv(plant.aiInsight)}</p>
+                                        {lv(plant.aiInsight) && (
+                                          <p className="text-xs sm:text-sm text-md-on-surface leading-relaxed">{lv(plant.aiInsight)}</p>
+                                        )}
+                                        {outdoorWeather && outdoorWaterPlan && (
+                                          <div className={`space-y-1 text-xs leading-relaxed ${lv(plant.aiInsight) ? 'pt-2.5 border-t border-md-outline-variant/20' : ''}`}>
+                                            <p className="font-bold text-md-on-surface">
+                                              {outdoorWaterPlan.headline} (Base {outdoorWaterPlan.baseIntervalDays}d → {outdoorWaterPlan.adjustedIntervalDays}d)
+                                            </p>
+                                            <p className="text-md-on-surface-variant">
+                                              {outdoorWaterPlan.reason} {outdoorWaterPlan.arboristTip}
+                                            </p>
+                                          </div>
+                                        )}
                                       </section>
                                     )}
 

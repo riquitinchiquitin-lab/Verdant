@@ -32,6 +32,8 @@ import { useLanguage } from '../context/LanguageContext';
 interface OutdoorWeatherPanelProps {
   plant: Plant;
   house?: House | null;
+  externalWeather?: OutdoorWeatherData | null;
+  onWeatherLoaded?: (data: OutdoorWeatherData) => void;
   onUpdateHouseCoords?: (houseId: string, lat: number, lng: number) => Promise<void> | void;
 }
 
@@ -59,16 +61,22 @@ const WeatherIcon: React.FC<{ code: number; className?: string }> = ({ code, cla
 export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
   plant,
   house,
+  externalWeather,
+  onWeatherLoaded,
   onUpdateHouseCoords,
 }) => {
   const { lv } = useLanguage();
   const isTree = isPlantTree(plant);
   const locationName = lv(plant.room as any) || 'Outdoors';
 
-  const [weather, setWeather] = useState<OutdoorWeatherData | null>(null);
+  const [weather, setWeather] = useState<OutdoorWeatherData | null>(externalWeather || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallbackCoords, setFallbackCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  useEffect(() => {
+    if (externalWeather) setWeather(externalWeather);
+  }, [externalWeather]);
 
   const activeLat = house?.latitude ?? fallbackCoords?.lat ?? null;
   const activeLng = house?.longitude ?? fallbackCoords?.lng ?? null;
@@ -79,11 +87,12 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
     const data = await fetchOutdoorWeather(lat, lng);
     if (data) {
       setWeather(data);
+      onWeatherLoaded?.(data);
     } else {
       setError('Unable to reach weather telemetry service.');
     }
     setLoading(false);
-  }, []);
+  }, [onWeatherLoaded]);
 
   useEffect(() => {
     if (activeLat != null && activeLng != null) {
