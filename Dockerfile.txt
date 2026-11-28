@@ -2,6 +2,8 @@ FROM node:24-slim AS builder
 
 WORKDIR /app
 
+RUN npm install -g npm@latest --no-fund --no-audit
+
 COPY package*.json ./
 RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
@@ -12,11 +14,12 @@ FROM node:24-slim
 
 WORKDIR /app
 
-# Apply OS security patches, install curl for healthcheck, and clean apt cache
+# Apply OS security patches, upgrade npm to latest, install curl for healthcheck, and clean apt cache
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g npm@latest --no-fund --no-audit
 
 COPY package*.json ./
 RUN npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund \

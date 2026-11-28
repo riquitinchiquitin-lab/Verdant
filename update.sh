@@ -80,6 +80,10 @@ if [ -f "$INSTALL_DIR/docker-compose.yml" ] && command -v docker >/dev/null 2>&1
   docker builder prune -af >/dev/null 2>&1 || true
   docker network prune -f >/dev/null 2>&1 || true
   [[ $EUID -eq 0 ]] && command -v journalctl >/dev/null 2>&1 && journalctl --vacuum-size=50M >/dev/null 2>&1 || true
+  if [[ $EUID -eq 0 ]] && [ -f "$INSTALL_DIR/scripts/harden-lxc-ssh.sh" ]; then
+    echo -e "\n${CYAN}Verifying host OS & OpenSSH CVE patches...${NC}"
+    bash "$INSTALL_DIR/scripts/harden-lxc-ssh.sh" || true
+  fi
   echo -e "\n${GREEN}========================================================================${NC}"
   echo -e "${GREEN}✓ Verdant Docker stack updated & old Docker files cleaned!${NC}"
   echo -e "Check status: ${YELLOW}docker compose ps${NC}"
