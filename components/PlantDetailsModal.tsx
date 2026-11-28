@@ -615,10 +615,12 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                       waterPulseText = 'Frost Hold';
                       waterOverdue = false;
                       waterSubtext = `${Math.round(outdoorWeather!.current.tempC)}°C`;
-                    } else if (outdoorWaterPlan.status === 'SKIP_RAIN' && daysAway > 0) {
+                    } else if ((outdoorWaterPlan.status === 'SKIP_RAIN' || outdoorWaterPlan.status === 'DELAY_RAIN') && daysAway > 0) {
                       waterPulseText = `${daysAway}d`;
                       waterOverdue = false;
-                      waterSubtext = `Rain +${outdoorWaterPlan.adjustmentDays}d`;
+                      waterSubtext = outdoorWaterPlan.past72hRainMm >= 6
+                        ? `Rain watered (${outdoorWaterPlan.past72hRainMm}mm)`
+                        : `Rain +${outdoorWaterPlan.adjustmentDays}d`;
                     } else if (daysAway > 0) {
                       waterPulseText = `${daysAway}d`;
                       waterSubtext = outdoorWaterPlan.adjustmentDays !== 0

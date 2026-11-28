@@ -252,7 +252,31 @@ export function computeAdaptiveWateringPlan(
   }
 
   const adjustedIntervalDays = Math.max(1, baseIntervalDays + adjustmentDays);
-  const adjustedDaysDue = baseDaysDue + adjustmentDays;
+
+  // If significant natural rainfall occurred recently (past 72h) or is falling right now,
+  // treat the most recent rainy day as a natural watering event so outdoor trees aren't marked overdue.
+  let adjustedDaysDue = baseDaysDue + adjustmentDays;
+  const recentRainDay = [...weather.daily]
+    .filter(d => (d.isPast || d.isToday) && d.precipitationMm >= 5)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+
+  if (status === 'SKIP_RAIN' || status === 'DELAY_RAIN') {
+    if (weather.current.rainMm >= 3) {
+      // Actively raining right now — reset countdown to full adapted interval
+      adjustedDaysDue = adjustedIntervalDays;
+    } else if (recentRainDay && past72hRainMm >= 6) {
+      const rainMs = new Date(`${recentRainDay.date}T12:00:00`).getTime();
+      const manualMs = plant.lastWatered ? new Date(plant.lastWatered).getTime() : 0;
+      const effectiveLastWaterMs = Math.max(rainMs, manualMs);
+      const daysFromRain = Math.ceil((effectiveLastWaterMs + adjustedIntervalDays * 86400000 - Date.now()) / 86400000);
+      adjustedDaysDue = Math.max(1, daysFromRain);
+    } else {
+      // Rain is imminent in the next 48h — postpone from today rather than showing overdue
+      adjustedDaysDue = Math.max(adjustmentDays, adjustedDaysDue);
+    }
+  } else if (status === 'FROST_HOLD') {
+    adjustedDaysDue = Math.max(adjustmentDays, adjustedDaysDue);
+  }
 
   return {
     status,
