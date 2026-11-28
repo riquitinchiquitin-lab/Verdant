@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
-import { Sprout, Flower2, Wheat, Wind, Leaf, Sparkles, Flower, Snowflake, Calendar } from 'lucide-react';
+import { Sprout, Flower2, Wheat, Wind, Leaf, Sparkles, Flower, Snowflake, Calendar, Trees, Sun } from 'lucide-react';
 import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
 import { Plant, PhenophaseType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { isPlantTree } from '../utils/botanicalCategory';
+
+export const TREE_PHENOPHASE_LABELS: Record<string, string> = {
+  BUD_BREAK: 'Bud Break (Spring Swell)',
+  CANOPY_LEAF_OUT: 'Full Canopy Leaf-Out',
+  FULL_BLOOM: 'Blossom / Full Bloom',
+  FRUIT_SET: 'Fruit / Cone / Mast Set',
+  FRUIT_RIPENING: 'Fruit Ripening / Harvest',
+  SEED_SET: 'Seed / Samara Dispersal',
+  AUTUMN_COLOR: 'Autumn Foliage Color',
+  LEAF_DROP: 'Leaf Drop (Abscission)',
+  WINTER_DORMANCY: 'Winter Dormancy',
+};
 
 interface PhenophaseLogModalProps {
   isOpen: boolean;
@@ -14,8 +27,9 @@ interface PhenophaseLogModalProps {
 
 export const PhenophaseLogModal: React.FC<PhenophaseLogModalProps> = ({ isOpen, onClose, plant, onLog }) => {
   const { t } = useLanguage();
+  const isTree = isPlantTree(plant);
 
-  const PHASES: { value: PhenophaseType; label: string; icon: React.ReactNode }[] = [
+  const PLANT_PHASES: { value: PhenophaseType; label: string; icon: React.ReactNode }[] = [
     { value: 'FIRST_BUD', label: t('PHASE_FIRST_BUD'), icon: <Sprout className="w-5 h-5" /> },
     { value: 'FULL_BLOOM', label: t('PHASE_FULL_BLOOM'), icon: <Flower2 className="w-5 h-5" /> },
     { value: 'SEED_SET', label: t('PHASE_SEED_SET'), icon: <Wheat className="w-5 h-5" /> },
@@ -26,26 +40,40 @@ export const PhenophaseLogModal: React.FC<PhenophaseLogModalProps> = ({ isOpen, 
     { value: 'DORMANCY_START', label: t('PHASE_DORMANCY_START'), icon: <Snowflake className="w-5 h-5" /> },
   ];
 
-  const filteredPhases = PHASES.filter(p => {
-    if (!plant.flowers) {
-      return !['FIRST_BUD', 'FULL_BLOOM', 'BUDDING', 'IN_FLOWER'].includes(p.value);
-    }
-    return true;
-  });
+  const TREE_PHASES: { value: PhenophaseType; label: string; icon: React.ReactNode }[] = [
+    { value: 'BUD_BREAK', label: TREE_PHENOPHASE_LABELS.BUD_BREAK, icon: <Sprout className="w-5 h-5" /> },
+    { value: 'CANOPY_LEAF_OUT', label: TREE_PHENOPHASE_LABELS.CANOPY_LEAF_OUT, icon: <Trees className="w-5 h-5" /> },
+    { value: 'FULL_BLOOM', label: TREE_PHENOPHASE_LABELS.FULL_BLOOM, icon: <Flower2 className="w-5 h-5" /> },
+    { value: 'FRUIT_SET', label: TREE_PHENOPHASE_LABELS.FRUIT_SET, icon: <Sparkles className="w-5 h-5" /> },
+    { value: 'FRUIT_RIPENING', label: TREE_PHENOPHASE_LABELS.FRUIT_RIPENING, icon: <Sun className="w-5 h-5" /> },
+    { value: 'SEED_SET', label: TREE_PHENOPHASE_LABELS.SEED_SET, icon: <Wheat className="w-5 h-5" /> },
+    { value: 'AUTUMN_COLOR', label: TREE_PHENOPHASE_LABELS.AUTUMN_COLOR, icon: <Leaf className="w-5 h-5" /> },
+    { value: 'LEAF_DROP', label: TREE_PHENOPHASE_LABELS.LEAF_DROP, icon: <Wind className="w-5 h-5" /> },
+    { value: 'WINTER_DORMANCY', label: TREE_PHENOPHASE_LABELS.WINTER_DORMANCY, icon: <Snowflake className="w-5 h-5" /> },
+  ];
+
+  const filteredPhases = isTree
+    ? TREE_PHASES
+    : PLANT_PHASES.filter(p => {
+        if (!plant.flowers) {
+          return !['FIRST_BUD', 'FULL_BLOOM', 'BUDDING', 'IN_FLOWER'].includes(p.value);
+        }
+        return true;
+      });
 
   const toLocalDateStr = (d: Date = new Date()) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  const [selectedPhase, setSelectedPhase] = useState<PhenophaseType>(filteredPhases[0]?.value || PHASES[0].value);
+  const [selectedPhase, setSelectedPhase] = useState<PhenophaseType>(filteredPhases[0]?.value || PLANT_PHASES[0].value);
   const [date, setDate] = useState(toLocalDateStr());
   const [note, setNote] = useState('');
 
   React.useEffect(() => {
     if (isOpen) {
-      setSelectedPhase(filteredPhases[0]?.value || PHASES[0].value);
+      setSelectedPhase(filteredPhases[0]?.value || PLANT_PHASES[0].value);
       setDate(toLocalDateStr());
     }
-  }, [isOpen, plant.flowers]);
+  }, [isOpen, plant.flowers, isTree]);
 
   const handleSubmit = () => {
     onLog(selectedPhase, new Date(`${date}T12:00:00`).toISOString(), note);

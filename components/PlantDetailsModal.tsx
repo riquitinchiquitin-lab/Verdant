@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Leaf, Camera, Edit3, Activity, ScanBarcode, Droplets, FileText, Star, FlaskConical, Scissors, Sprout, TreePine, Flower2, ArrowLeftRight, Globe, Ruler, Tag, Home, Sun, X, RefreshCw, Calendar, Dna, Wheat, Snowflake, Trash2, ShieldCheck, ShieldAlert, Sparkles, Bug, Plus, SlidersHorizontal, AlertTriangle, MapPin } from 'lucide-react';
+import { Leaf, Camera, Edit3, Activity, ScanBarcode, Droplets, FileText, Star, FlaskConical, Scissors, Sprout, TreePine, Flower2, ArrowLeftRight, Globe, Ruler, Tag, Home, Sun, X, RefreshCw, Calendar, Dna, Wheat, Snowflake, Trash2, ShieldCheck, ShieldAlert, Sparkles, Bug, Plus, SlidersHorizontal, AlertTriangle, MapPin, Wind, Thermometer } from 'lucide-react';
 import { Plant, Log, LogType, LocalizedString, PhenophaseType } from '../types';
 import { Button } from './ui/Button';
 import { usePlants } from '../context/PlantContext';
@@ -15,7 +15,7 @@ import { ConfirmationDialog } from './ui/ConfirmationDialog';
 import { Logo } from './ui/Logo';
 import { FertilizerLogModal } from './FertilizerLogModal';
 import { MoistureLogModal } from './MoistureLogModal';
-import { PhenophaseLogModal } from './PhenophaseLogModal';
+import { PhenophaseLogModal, TREE_PHENOPHASE_LABELS } from './PhenophaseLogModal';
 import { HealthCheckModal } from './HealthCheckModal';
 import { PlantLogEntry } from './PlantLogEntry';
 import { PotRotationIcon } from './ui/Icons';
@@ -1483,40 +1483,119 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                         </div>
                     )}
 
-                    {activeTab === 'PHENOPHASE' && (
+                    {activeTab === 'PHENOPHASE' && (() => {
+                        const isTree = isPlantTree(plant);
+                        const month = new Date().getMonth(); // 0=Jan..11=Dec
+                        const isSouthern = (assignedHouse?.latitude ?? 45) < 0;
+                        const adjMonth = isSouthern ? (month + 6) % 12 : month;
+                        const liveTemp = outdoorWeather?.current.tempC;
+                        const estimatedTreePhase = (() => {
+                          if (adjMonth === 11 || adjMonth === 0 || adjMonth === 1) {
+                            return liveTemp != null && liveTemp <= 5
+                              ? `Winter Dormancy (${Math.round(liveTemp)}°C)`
+                              : 'Winter Dormancy (Chill Accumulation)';
+                          }
+                          if (adjMonth === 2 || adjMonth === 3) return 'Bud Break & Spring Blossom';
+                          if (adjMonth === 4 || adjMonth === 5) return 'Canopy Leaf-Out & Fruit Set';
+                          if (adjMonth === 6 || adjMonth === 7) return plant.edible ? 'Active Canopy & Fruit Ripening' : 'Peak Canopy & Summer Growth';
+                          if (adjMonth === 8 || adjMonth === 9) return 'Autumn Foliage & Senescence';
+                          return liveTemp != null && liveTemp <= 6
+                            ? `Late Leaf Drop → Dormancy (${Math.round(liveTemp)}°C)`
+                            : 'Leaf Drop & Dormancy Entrance';
+                        })();
+
+                        const formatPhaseLabel = (phase?: string) => {
+                          if (!phase) return t('lbl_na');
+                          if (isTree && TREE_PHENOPHASE_LABELS[phase]) return TREE_PHENOPHASE_LABELS[phase];
+                          if (TREE_PHENOPHASE_LABELS[phase]) return TREE_PHENOPHASE_LABELS[phase];
+                          return t(`PHASE_${phase}` as any);
+                        };
+
+                        return (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <section className="m3-card-elevated rounded-[28px] p-6 md:p-8 border border-md-outline-variant/30 space-y-6">
-                                    <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">{t('lbl_biological_milestones')}</h3>
-                                    <div className="grid grid-cols-1 gap-6">
-                                        <PassportItem 
-                                            icon={<RefreshCw className="w-4 h-4" />} 
-                                            label={t('lbl_repot_cadence')} 
-                                            value={plant.repottingFrequency ? `${t('lbl_every')} ${plant.repottingFrequency} ${t('lbl_months')}` : `${t('lbl_every')} ${getSuggestedRepotFrequency(plant)} ${t('lbl_months')}`} 
-                                            subValue={!plant.repottingFrequency ? '(Suggested based on species)' : undefined}
+                                    <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">
+                                      {isTree ? 'Tree Phenology & Seasonal Milestones' : t('lbl_biological_milestones')}
+                                    </h3>
+                                    {isTree ? (
+                                      <div className="grid grid-cols-1 gap-6">
+                                        <PassportItem
+                                            icon={<Calendar className="w-4 h-4" />}
+                                            label="Current Seasonal Phase"
+                                            value={estimatedTreePhase}
+                                            subValue={outdoorWeather ? 'Synced with live outdoor weather' : 'Based on calendar season'}
                                         />
-                                        <PassportItem 
-                                            icon={<Sprout className="w-4 h-4" />} 
-                                            label={t('lbl_last_pot_size')} 
-                                            value={plant.lastPotSizeCm || plant.lastPotSizeInches ? `${plant.lastPotSizeCm || '--'} cm / ${plant.lastPotSizeInches || '--'} in` : (plant.lastPotSize ? (String(plant.lastPotSize).match(/^\d+(\.\d+)?$/) ? `${plant.lastPotSize} cm` : String(plant.lastPotSize)) : t('lbl_na'))}
+                                        <PassportItem
+                                            icon={<Sparkles className="w-4 h-4" />}
+                                            label="Bloom Season"
+                                            value={lv(plant.bloomSeason as any) || 'Spring'}
                                         />
-                                        <PassportItem 
-                                            icon={<PotRotationIcon className="w-4 h-4" />} 
-                                            label={t('lbl_rotation_frequency')} 
-                                            value={plant.rotationFrequency ? `${plant.rotationFrequency} ${t('days')}` : t('lbl_na')} 
+                                        <PassportItem
+                                            icon={<Wind className="w-4 h-4" />}
+                                            label="Dormancy Period"
+                                            value={lv(plant.dormancyPeriod as any) || 'Late Autumn – Winter'}
                                         />
-                                        <PassportItem 
-                                            icon={<Calendar className="w-4 h-4" />} 
-                                            label={t('lbl_last_rotated')} 
-                                            value={plant.lastRotated ? new Date(plant.lastRotated).toLocaleDateString() : t('lbl_na')}
+                                        <PassportItem
+                                            icon={<Scissors className="w-4 h-4" />}
+                                            label="Recommended Pruning Window"
+                                            value={lv(plant.pruningMonths as any) || 'Late Winter (Dormant Season)'}
                                         />
-                                        <PassportItem 
-                                            icon={<Droplets className="w-4 h-4" />} 
-                                            label={t('lbl_last_watered_date')} 
-                                            value={plant.lastWatered ? new Date(plant.lastWatered).toLocaleDateString() : t('lbl_na')} 
+                                        <PassportItem
+                                            icon={<Thermometer className="w-4 h-4" />}
+                                            label="Hardiness & Frost Tolerance"
+                                            value={
+                                              plant.hardinessZoneMin
+                                                ? `USDA Zone ${plant.hardinessZoneMin}${plant.hardinessZoneMax ? `–${plant.hardinessZoneMax}` : '+'}${plant.frostFreeDaysMin ? ` · ${plant.frostFreeDaysMin}+ frost-free days` : ''}`
+                                                : (plant.minTemp != null ? `Min ${plant.minTemp}°C` : t('lbl_na'))
+                                            }
                                         />
-                                        <PassportItem icon={<Dna className="w-4 h-4" />} label={t('lbl_propagation')} value={lva(plant.propagationMethods as any)?.join(', ') || t('lbl_na')} />
-                                    </div>
+                                        <PassportItem
+                                            icon={<Droplets className="w-4 h-4" />}
+                                            label="Last Hydration / Rainfall"
+                                            value={
+                                              outdoorWaterPlan && outdoorWaterPlan.past72hRainMm >= 6
+                                                ? `Rain watered (${outdoorWaterPlan.past72hRainMm} mm in past 72h)`
+                                                : (plant.lastWatered ? new Date(plant.lastWatered).toLocaleDateString() : t('lbl_na'))
+                                            }
+                                        />
+                                        <PassportItem
+                                            icon={<Dna className="w-4 h-4" />}
+                                            label={t('lbl_propagation')}
+                                            value={lva(plant.propagationMethods as any)?.join(', ') || 'Grafting, Hardwood Cuttings, Seed'}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="grid grid-cols-1 gap-6">
+                                          <PassportItem 
+                                              icon={<RefreshCw className="w-4 h-4" />} 
+                                              label={t('lbl_repot_cadence')} 
+                                              value={plant.repottingFrequency ? `${t('lbl_every')} ${plant.repottingFrequency} ${t('lbl_months')}` : `${t('lbl_every')} ${getSuggestedRepotFrequency(plant)} ${t('lbl_months')}`} 
+                                              subValue={!plant.repottingFrequency ? '(Suggested based on species)' : undefined}
+                                          />
+                                          <PassportItem 
+                                              icon={<Sprout className="w-4 h-4" />} 
+                                              label={t('lbl_last_pot_size')} 
+                                              value={plant.lastPotSizeCm || plant.lastPotSizeInches ? `${plant.lastPotSizeCm || '--'} cm / ${plant.lastPotSizeInches || '--'} in` : (plant.lastPotSize ? (String(plant.lastPotSize).match(/^\d+(\.\d+)?$/) ? `${plant.lastPotSize} cm` : String(plant.lastPotSize)) : t('lbl_na'))}
+                                          />
+                                          <PassportItem 
+                                              icon={<PotRotationIcon className="w-4 h-4" />} 
+                                              label={t('lbl_rotation_frequency')} 
+                                              value={plant.rotationFrequency ? `${plant.rotationFrequency} ${t('days')}` : t('lbl_na')} 
+                                          />
+                                          <PassportItem 
+                                              icon={<Calendar className="w-4 h-4" />} 
+                                              label={t('lbl_last_rotated')} 
+                                              value={plant.lastRotated ? new Date(plant.lastRotated).toLocaleDateString() : t('lbl_na')} 
+                                          />
+                                          <PassportItem 
+                                              icon={<Droplets className="w-4 h-4" />} 
+                                              label={t('lbl_last_watered_date')} 
+                                              value={plant.lastWatered ? new Date(plant.lastWatered).toLocaleDateString() : t('lbl_na')} 
+                                          />
+                                          <PassportItem icon={<Dna className="w-4 h-4" />} label={t('lbl_propagation')} value={lva(plant.propagationMethods as any)?.join(', ') || t('lbl_na')} />
+                                      </div>
+                                    )}
                                 </section>
 
                                 <InstructionStepsCard
@@ -1549,19 +1628,21 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                 </section>
 
                                 <InstructionStepsCard
-                                    title={t('lbl_repotting_instructions')}
-                                    icon={<Sprout className="w-4 h-4" />}
-                                    instructionsText={lv(plant.repottingInstructions)}
-                                    emptyIcon={<Sprout className="w-6 h-6" />}
-                                    emptyTitle={t('lbl_repotting_instructions')}
-                                    emptyMessage={t('msg_no_repotting_instructions')}
+                                    title={isTree ? 'Pruning, Mulching & Root-Zone Care' : t('lbl_repotting_instructions')}
+                                    icon={isTree ? <Scissors className="w-4 h-4" /> : <Sprout className="w-4 h-4" />}
+                                    instructionsText={isTree ? (lv(plant.trainingAdvice as any) || lv(plant.repottingInstructions)) : lv(plant.repottingInstructions)}
+                                    emptyIcon={isTree ? <Scissors className="w-6 h-6" /> : <Sprout className="w-6 h-6" />}
+                                    emptyTitle={isTree ? 'Pruning & Root-Zone Care' : t('lbl_repotting_instructions')}
+                                    emptyMessage={isTree ? 'Prune during late winter dormancy to maintain open canopy airflow; keep a 5–8 cm mulch ring away from the trunk flare.' : t('msg_no_repotting_instructions')}
                                     onAddClick={() => setIsEditOpen(true)}
                                     addBtnText={t('btn_add_instructions')}
                                 />
                             </div>
 
                             <section className="m3-card-elevated rounded-[28px] p-6 md:p-8 border border-md-outline-variant/30 space-y-6">
-                                <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">{t('lbl_phenophase_tracking')}</h3>
+                                <h3 className="text-xs font-semibold uppercase tracking-widest text-md-primary">
+                                  {isTree ? 'Tree Phenophase Log (Bud Break → Dormancy)' : t('lbl_phenophase_tracking')}
+                                </h3>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left">
                                         <thead>
@@ -1575,7 +1656,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                         <tbody className="divide-y divide-md-outline-variant/20">
                                             {plant.logs?.filter(l => l.type === 'PHENOPHASE').map(log => (
                                                 <tr key={log.id}>
-                                                    <td className="py-4 text-sm font-semibold text-md-on-surface">{t(`PHASE_${log.metadata?.phase}` as any)}</td>
+                                                    <td className="py-4 text-sm font-semibold text-md-on-surface">{formatPhaseLabel(log.metadata?.phase)}</td>
                                                     <td className="py-4 text-sm text-md-on-surface-variant">{new Date(log.date).toLocaleDateString()}</td>
                                                     <td className="py-4 text-sm text-md-on-surface-variant">{lv(log.localizedNote)}</td>
                                                     <td className="py-4 text-right">
@@ -1606,7 +1687,8 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                 </Button>
                             </section>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {activeTab === 'TIMELINE' && (
                         <div className="space-y-6">

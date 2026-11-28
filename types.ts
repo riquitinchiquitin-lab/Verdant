@@ -73,7 +73,22 @@ export interface House {
 
 export type LogType = 'WATER' | 'MOISTURE' | 'NOTE' | 'NEW_LEAF' | 'FLOWER' | 'REPOTTED' | 'PRUNED' | 'IMAGE' | 'FERTILIZED' | 'DISEASE_CHECK' | 'PHENOPHASE' | 'ROTATED' | 'GROWTH';
 
-export type PhenophaseType = 'FIRST_BUD' | 'FULL_BLOOM' | 'SEED_SET' | 'DORMANCY_ENTRANCE' | 'FIRST_LEAF_SPRING' | 'BUDDING' | 'IN_FLOWER' | 'DORMANCY_START';
+export type PhenophaseType =
+  | 'FIRST_BUD'
+  | 'FULL_BLOOM'
+  | 'SEED_SET'
+  | 'DORMANCY_ENTRANCE'
+  | 'FIRST_LEAF_SPRING'
+  | 'BUDDING'
+  | 'IN_FLOWER'
+  | 'DORMANCY_START'
+  | 'BUD_BREAK'
+  | 'CANOPY_LEAF_OUT'
+  | 'FRUIT_SET'
+  | 'FRUIT_RIPENING'
+  | 'AUTUMN_COLOR'
+  | 'LEAF_DROP'
+  | 'WINTER_DORMANCY';
 
 export interface Log {
   id: string;
