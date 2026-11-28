@@ -26,6 +26,7 @@ import { PlantOriginMap } from './PlantOriginMap';
 import { getShortBarcodeId } from '../services/barcodeService';
 import { checkPlantCompatibility } from '../utils/compatibility';
 import { refreshPlantRecord } from '../services/plantAi';
+import { fetchAggregatedSpeciesData } from '../services/botanicalServices';
 import { isPlantTree } from '../utils/botanicalCategory';
 import { CultivationCareSpecs } from './CultivationCareSpecs';
 import { BotanicalMonographSection } from './BotanicalMonographSection';
@@ -163,6 +164,54 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
     () => (plant && isPlantOutdoor && outdoorWeather ? computeAdaptiveWateringPlan(plant, outdoorWeather) : null),
     [plant, isPlantOutdoor, outdoorWeather]
   );
+
+  // Auto-backfill missing native origin / distribution from POWO, GBIF & VASCAN when opening a specimen without origin data
+  const originBackfilledRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!isOpen || !plant?.id || !plant.species) return;
+    const hasOrigin = Boolean(lv(plant.origin)?.trim()) || (lva(plant.nativeRegions as any)?.length > 0);
+    if (hasOrigin || originBackfilledRef.current.has(plant.id)) return;
+    originBackfilledRef.current.add(plant.id);
+
+    let cancelled = false;
+    fetchAggregatedSpeciesData(plant.species).then((agg) => {
+      if (cancelled || !agg?.distribution) return;
+      const updates: Partial<Plant> = {};
+      const nativeCountries: string[] = Array.isArray(agg.distribution.countriesNative)
+        ? agg.distribution.countriesNative.filter(Boolean)
+        : [];
+      const introCountries: string[] = Array.isArray(agg.distribution.countriesIntroduced)
+        ? agg.distribution.countriesIntroduced.filter(Boolean)
+        : [];
+
+      if (nativeCountries.length > 0) {
+        updates.nativeRegions = { en: nativeCountries };
+        updates.origin = { en: nativeCountries.slice(0, 4).join(', ') };
+      } else if (agg.distribution.canadianProvinces && typeof agg.distribution.canadianProvinces === 'object') {
+        const entries = Object.entries(agg.distribution.canadianProvinces);
+        const nativeProvs = entries
+          .filter(([, status]) => String(status).toLowerCase().includes('native'))
+          .map(([prov]) => prov);
+        if (nativeProvs.length > 0) {
+          updates.nativeRegions = { en: ['Canada', ...nativeProvs] };
+          updates.origin = { en: `Canada (${nativeProvs.slice(0, 4).join(', ')})` };
+        }
+        if (entries.length > 0 && (!plant.canadianProvinces || plant.canadianProvinces.length === 0)) {
+          updates.canadianProvinces = entries.map(([prov, status]) => `${prov}: ${status}`);
+        }
+      }
+
+      if (introCountries.length > 0 && (!plant.introducedRegions || lva(plant.introducedRegions as any).length === 0)) {
+        updates.introducedRegions = { en: introCountries };
+      }
+
+      if (Object.keys(updates).length > 0) {
+        void updatePlant(plant.id, updates);
+      }
+    }).catch(() => {});
+
+    return () => { cancelled = true; };
+  }, [isOpen, plant?.id, plant?.species, plant?.origin, plant?.nativeRegions, lv, lva, updatePlant]);
 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';

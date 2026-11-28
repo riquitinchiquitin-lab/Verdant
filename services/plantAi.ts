@@ -843,9 +843,17 @@ export const refreshPlantRecord = async (
       aggUpdates.introducedRegions = { en: aggregated.distribution.countriesIntroduced };
     }
     if (aggregated.distribution?.canadianProvinces && typeof aggregated.distribution.canadianProvinces === 'object') {
-      aggUpdates.canadianProvinces = Object.entries(aggregated.distribution.canadianProvinces).map(
-        ([prov, status]) => `${prov}: ${status}`
-      );
+      const entries = Object.entries(aggregated.distribution.canadianProvinces);
+      aggUpdates.canadianProvinces = entries.map(([prov, status]) => `${prov}: ${status}`);
+      if (!aggUpdates.origin) {
+        const nativeProvs = entries
+          .filter(([, status]) => String(status).toLowerCase().includes('native'))
+          .map(([prov]) => prov);
+        if (nativeProvs.length > 0) {
+          aggUpdates.nativeRegions = { en: ['Canada', ...nativeProvs] };
+          aggUpdates.origin = { en: `Canada (${nativeProvs.slice(0, 4).join(', ')})` };
+        }
+      }
     }
     if (aggregated.traits?.growthHabit) {
       aggUpdates.growthHabit = { en: aggregated.traits.growthHabit };
