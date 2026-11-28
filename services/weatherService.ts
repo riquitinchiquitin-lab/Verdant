@@ -53,7 +53,10 @@ export interface AdaptiveWateringPlan {
   adjustedDaysDue: number;
   headline: string;
   reason: string;
+  reasonKey: string;
+  reasonParams: Record<string, string>;
   arboristTip: string;
+  arboristTipKey: string;
   past72hRainMm: number;
   next48hRainMm: number;
   next48hRainProbPct: number;
@@ -202,9 +205,15 @@ export function computeAdaptiveWateringPlan(
   let adjustmentDays = 0;
   let headline = 'On Schedule';
   let reason = `Current outdoor weather (${Math.round(weather.current.tempC)}°C, UV ${todayUvMax.toFixed(1)}) matches standard watering cadence.`;
+  let reasonKey = 'reason_normal';
+  let reasonParams: Record<string, string> = {
+    temp: String(Math.round(weather.current.tempC)),
+    uv: todayUvMax.toFixed(1),
+  };
   let arboristTip = isTree
     ? 'Apply slow, deep irrigation around the canopy drip line rather than directly against the trunk.'
     : 'Water at the root zone early in the morning to minimize evaporation.';
+  let arboristTipKey = isTree ? 'tip_normal_tree' : 'tip_normal_plant';
 
   // 1. Frost / Freeze Hold
   if (weather.current.tempC <= 2 || todayMinC <= 1) {
@@ -212,33 +221,50 @@ export function computeAdaptiveWateringPlan(
     adjustmentDays = isTree ? 5 : 3;
     headline = 'Frost Hold — Pause Watering';
     reason = `Low temperatures (${Math.round(todayMinC)}°C) detected. Pausing irrigation prevents root-zone freezing and bark cracking.`;
+    reasonKey = 'reason_frost';
+    reasonParams = { temp: String(Math.round(todayMinC)) };
     arboristTip = isTree
       ? 'Maintain a 5–8 cm organic mulch ring over the root flare to insulate woody roots during cold snaps.'
       : 'Move container specimens to shelter or cover with frost cloth overnight.';
+    arboristTipKey = isTree ? 'tip_frost_tree' : 'tip_frost_plant';
   }
   // 2. Heavy Recent or Imminent Rain -> Skip Watering
   else if (past72hRainMm >= 15 || (next48hRainMm >= 12 && next48hRainProbPct >= 55) || weather.current.rainMm >= 3) {
     status = 'SKIP_RAIN';
     adjustmentDays = isTree ? 5 : 3;
     headline = `Skip Watering (+${adjustmentDays}d Rain Delay)`;
-    reason = past72hRainMm >= 15
-      ? `${past72hRainMm} mm of rain fell over the past 72 hours, deeply saturating the soil profile.`
-      : `${next48hRainMm} mm of rain forecast in the next 48 hours (${next48hRainProbPct}% chance).`;
+    if (past72hRainMm >= 15) {
+      reason = `${past72hRainMm} mm of rain fell over the past 72 hours, deeply saturating the soil profile.`;
+      reasonKey = 'reason_rain_past';
+      reasonParams = { mm: String(past72hRainMm) };
+    } else {
+      reason = `${next48hRainMm} mm of rain forecast in the next 48 hours (${next48hRainProbPct}% chance).`;
+      reasonKey = 'reason_rain_forecast';
+      reasonParams = { mm: String(next48hRainMm), prob: String(next48hRainProbPct) };
+    }
     arboristTip = isTree
       ? 'Natural rainfall deeply recharges tree root zones; let topsoil drain to maintain oxygen around feeder roots.'
       : 'Ensure outdoor drainage holes and garden beds are clear to prevent waterlogging.';
+    arboristTipKey = isTree ? 'tip_skip_rain_tree' : 'tip_skip_rain_plant';
   }
   // 3. Moderate Rain -> Delay Watering
   else if (past72hRainMm >= 6 || (next48hRainMm >= 5 && next48hRainProbPct >= 50)) {
     status = 'DELAY_RAIN';
     adjustmentDays = isTree ? 3 : 2;
     headline = `Rain Delay (+${adjustmentDays}d)`;
-    reason = past72hRainMm >= 6
-      ? `Recent rainfall (${past72hRainMm} mm in 72h) reduced immediate irrigation demand.`
-      : `Moderate precipitation (${next48hRainMm} mm, ${next48hRainProbPct}% chance) expected within 48 hours.`;
+    if (past72hRainMm >= 6) {
+      reason = `Recent rainfall (${past72hRainMm} mm in 72h) reduced immediate irrigation demand.`;
+      reasonKey = 'reason_rain_mod_past';
+      reasonParams = { mm: String(past72hRainMm) };
+    } else {
+      reason = `Moderate precipitation (${next48hRainMm} mm, ${next48hRainProbPct}% chance) expected within 48 hours.`;
+      reasonKey = 'reason_rain_mod_forecast';
+      reasonParams = { mm: String(next48hRainMm), prob: String(next48hRainProbPct) };
+    }
     arboristTip = isTree
       ? 'Check soil moisture 10–15 cm deep at the drip line before resuming supplemental watering.'
       : 'Check top 5 cm of soil after showers pass before watering.';
+    arboristTipKey = isTree ? 'tip_delay_rain_tree' : 'tip_delay_rain_plant';
   }
   // 4. Heatwave / Very High UV / High Evapotranspiration -> Water Sooner
   else if (todayMaxC >= 32 || (todayUvMax >= 8 && todayEt0 >= 5) || (todayMaxC >= 29 && isFullSun && past72hRainMm < 2 && next48hRainMm < 2)) {
@@ -246,9 +272,12 @@ export function computeAdaptiveWateringPlan(
     adjustmentDays = -Math.max(1, Math.round(baseIntervalDays * (isTree ? 0.25 : 0.35)));
     headline = `Heat & UV Boost (${adjustmentDays}d Sooner)`;
     reason = `High heat (${Math.round(todayMaxC)}°C), ${uvRiskLevel.toLowerCase()} UV (${todayUvMax.toFixed(1)}), and ET₀ ${todayEt0.toFixed(1)} mm/day accelerate transpiration with dry skies ahead.`;
+    reasonKey = 'reason_heat_uv';
+    reasonParams = { temp: String(Math.round(todayMaxC)), uv: todayUvMax.toFixed(1), et0: todayEt0.toFixed(1) };
     arboristTip = isTree
       ? 'Deep-soak the canopy drip line at dawn (5–7 AM) so roots absorb water before peak midday UV stress.'
       : 'Water thoroughly in early morning; avoid wetting foliage during peak UV hours.';
+    arboristTipKey = isTree ? 'tip_heat_tree' : 'tip_heat_plant';
   }
 
   const adjustedIntervalDays = Math.max(1, baseIntervalDays + adjustmentDays);
@@ -287,7 +316,10 @@ export function computeAdaptiveWateringPlan(
     adjustedDaysDue,
     headline,
     reason,
+    reasonKey,
+    reasonParams,
     arboristTip,
+    arboristTipKey,
     past72hRainMm,
     next48hRainMm,
     next48hRainProbPct,

@@ -264,12 +264,12 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, className = '', sho
                           {isPlantTree(plant) ? (
                             <>
                               <Sprout className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                              <span>To Plants</span>
+                              <span>{t('btn_to_plants')}</span>
                             </>
                           ) : (
                             <>
                               <TreePine className="w-3 h-3 text-amber-700 dark:text-amber-400" />
-                              <span>To Trees</span>
+                              <span>{t('btn_to_trees')}</span>
                             </>
                           )}
                         </button>

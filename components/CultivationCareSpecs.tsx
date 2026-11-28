@@ -26,7 +26,7 @@ interface CultivationCareSpecsProps {
 interface SpecItem {
   id: string;
   label: string;
-  category: 'Atmospheric' | 'Soil & Substrate' | 'Care & Nutrition' | 'Propagation' | 'Health';
+  category: string;
   icon: React.ReactNode;
   valueDisplay: string;
   unit?: string;
@@ -103,14 +103,14 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   // 1. Light / Illuminance
   const lightNotes = lv(plant.lightAdvice) || (isTree || isOutdoor
-    ? 'Prefers full outdoor sunlight (6+ hours direct sun) or partial canopy shade depending on exposure.'
+    ? t('msg_light_outdoor_default')
     : 'Prefers bright indirect light.');
   const hasLightBounds = plant.minLightLux != null || plant.maxLightLux != null;
   const lightDisplay = hasLightBounds
     ? (plant.minLightLux && plant.maxLightLux 
         ? `${plant.minLightLux}–${plant.maxLightLux}` 
         : `${plant.minLightLux ?? plant.maxLightLux}`)
-    : (lv(plant.windowExposure as any) || (isTree || isOutdoor ? 'Full sun / outdoor' : 'Bright indirect'));
+    : (lv(plant.windowExposure as any) || (isTree || isOutdoor ? t('lbl_full_sun_outdoor') : 'Bright indirect'));
   const lightUnit = plant.targetDli ? `Lux / ${plant.targetDli} DLI` : 'Lux';
   const lightGauge = hasLightBounds 
     ? calcGauge(plant.minLightLux, plant.maxLightLux, 0, Math.max(25000, plant.maxLightLux || 25000))
@@ -119,7 +119,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   items.push({
     id: 'light',
     label: t('lbl_illuminance') || 'Light',
-    category: 'Atmospheric',
+    category: t('cat_atmospheric'),
     icon: <Sun className="w-4 h-4 text-amber-500" />,
     valueDisplay: lightDisplay,
     unit: hasLightBounds ? lightUnit : undefined,
@@ -129,11 +129,11 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   });
 
   // 2. Watering & Soil Moisture
-  const waterIntervalText = plant.wateringInterval ? `Every ~${plant.wateringInterval} days` : '';
+  const waterIntervalText = plant.wateringInterval ? t('lbl_every_days_approx', { days: String(plant.wateringInterval) }) : '';
   const waterNotes = lv(plant.moistureAdvice) 
     || lv(plant.wateringMethod as any) 
     || (isTree
-      ? 'Deep, infrequent irrigation along the canopy drip line; automatically adapts to outdoor rainfall and heat.'
+      ? t('msg_water_tree_default')
       : 'Water thoroughly when soil reaches target dryness. Avoid overwatering.');
   const hasMoistBounds = plant.minSoilMoist != null || plant.maxSoilMoist != null;
   const moistDisplay = hasMoistBounds
@@ -145,8 +145,8 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   items.push({
     id: 'moisture',
-    label: hasMoistBounds ? `${t('lbl_moisture') || 'Moisture'}${waterIntervalText ? ` (${waterIntervalText})` : ''}` : 'Watering',
-    category: 'Soil & Substrate',
+    label: hasMoistBounds ? `${t('lbl_moisture') || 'Moisture'}${waterIntervalText ? ` (${waterIntervalText})` : ''}` : t('lbl_watering'),
+    category: t('cat_soil_substrate'),
     icon: <Droplets className="w-4 h-4 text-sky-500" />,
     valueDisplay: moistDisplay,
     unit: hasMoistBounds ? '%' : undefined,
@@ -159,12 +159,12 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   // 3. Humidity
   const humidNotes = lv(plant.humidityAdvice) || (isTree || isOutdoor
-    ? 'Ambient outdoor humidity; organic mulching around the root zone helps buffer dry winds.'
+    ? t('msg_humid_outdoor_default')
     : 'Thrives in moderate household humidity.');
   const hasHumidBounds = plant.minEnvHumid != null || plant.maxEnvHumid != null;
   const humidDisplay = hasHumidBounds
     ? (plant.minEnvHumid && plant.maxEnvHumid ? `${plant.minEnvHumid}–${plant.maxEnvHumid}` : `${plant.minEnvHumid ?? plant.maxEnvHumid}`)
-    : (isTree || isOutdoor ? 'Ambient outdoor' : 'Moderate');
+    : (isTree || isOutdoor ? t('lbl_ambient_outdoor') : 'Moderate');
   const humidGauge = hasHumidBounds
     ? calcGauge(plant.minEnvHumid, plant.maxEnvHumid, 0, 100)
     : { hasGauge: false };
@@ -172,7 +172,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   items.push({
     id: 'humidity',
     label: t('lbl_humidity') || 'Humidity',
-    category: 'Atmospheric',
+    category: t('cat_atmospheric'),
     icon: <Wind className="w-4 h-4 text-teal-500" />,
     valueDisplay: humidDisplay,
     unit: hasHumidBounds ? '%' : undefined,
@@ -183,7 +183,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   // 4. Temperature
   const tempNotes = lv(plant.tempAdvice) 
-    || (plant.minTemp ? `Maintain temperature above ${plant.minTemp}°C.` : (isTree || isOutdoor ? 'Check local USDA hardiness zone and winter frost advisories.' : 'Standard room temperature.'));
+    || (plant.minTemp ? `Maintain temperature above ${plant.minTemp}°C.` : (isTree || isOutdoor ? t('msg_temp_outdoor_default') : 'Standard room temperature.'));
   const hasTempBounds = plant.minTemp != null || plant.maxTemp != null;
   const tempDisplay = hasTempBounds
     ? (plant.minTemp && plant.maxTemp ? `${plant.minTemp}–${plant.maxTemp}` : `${plant.minTemp ?? plant.maxTemp}`)
@@ -360,7 +360,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
             </h3>
           </div>
           <p className="text-xs text-md-on-surface-variant">
-            Integrated cultivation bounds, physiological tolerances, and diagnostic triggers
+            {t('lbl_care_specs_sub')}
           </p>
         </div>
 
@@ -376,7 +376,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>{t('lbl_cards_view') || 'Visual Bounds'}</span>
+            <span>{t('btn_cards_view')}</span>
           </button>
           <button
             type="button"
@@ -388,7 +388,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
             }`}
           >
             <TableIcon className="w-3.5 h-3.5" />
-            <span>{t('lbl_table_view') || 'Structured Table'}</span>
+            <span>{t('btn_table_view')}</span>
           </button>
         </div>
       </div>

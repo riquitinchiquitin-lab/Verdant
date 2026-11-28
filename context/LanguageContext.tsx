@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { LANGUAGES } from '../constants';
 import { LocalizedString, LocalizedArray } from '../types';
 import { OUTDOOR_TREE_TRANSLATIONS } from '../utils/outdoorTreeTranslations';
+import { EXTENDED_APP_TRANSLATIONS } from '../utils/extendedAppTranslations';
 
 export type LanguageCode = string;
 
@@ -8636,12 +8637,16 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const t = useCallback((key: string, params?: Record<string, string>): string => {
     const langSet = staticTranslations[language];
     const extLangSet = OUTDOOR_TREE_TRANSLATIONS[language];
+    const extAppLangSet = EXTENDED_APP_TRANSLATIONS[language];
     const fallbackSet = staticTranslations['en'];
     const extFallbackSet = OUTDOOR_TREE_TRANSLATIONS['en'];
+    const extAppFallbackSet = EXTENDED_APP_TRANSLATIONS['en'];
     
     let text =
+      (extAppLangSet && extAppLangSet[key]) ||
       (extLangSet && extLangSet[key]) ||
       (langSet && langSet[key]) ||
+      (extAppFallbackSet && extAppFallbackSet[key]) ||
       (extFallbackSet && extFallbackSet[key]) ||
       (fallbackSet && fallbackSet[key]) ||
       key;
@@ -8685,8 +8690,10 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     const result: any = {};
     Object.keys(staticTranslations).forEach(lang => {
       result[lang] =
+        (EXTENDED_APP_TRANSLATIONS[lang] && EXTENDED_APP_TRANSLATIONS[lang][key]) ||
         (OUTDOOR_TREE_TRANSLATIONS[lang] && OUTDOOR_TREE_TRANSLATIONS[lang][key]) ||
         staticTranslations[lang][key] ||
+        (EXTENDED_APP_TRANSLATIONS.en && EXTENDED_APP_TRANSLATIONS.en[key]) ||
         (OUTDOOR_TREE_TRANSLATIONS.en && OUTDOOR_TREE_TRANSLATIONS.en[key]) ||
         staticTranslations.en[key] ||
         key;

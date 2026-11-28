@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Globe, MapPin, Layers, RotateCcw, ExternalLink } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PlantOriginMapProps {
   origin?: string;
@@ -227,6 +228,7 @@ export const PlantOriginMap: React.FC<PlantOriginMapProps> = ({
   nativeLabel = 'Native Origin',
   introducedLabel = 'Introduced / Naturalized',
 }) => {
+  const { t } = useLanguage();
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof document !== 'undefined') {
       if (document.documentElement.classList.contains('dark')) return true;
@@ -490,7 +492,7 @@ export const PlantOriginMap: React.FC<PlantOriginMapProps> = ({
             className="p-1.5 rounded-xl bg-md-surface-container border border-md-outline-variant/25 text-md-on-surface-variant hover:text-md-primary hover:border-md-primary/40 transition-all flex items-center gap-1.5 px-2.5 text-xs font-medium"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Recenter</span>
+            <span className="hidden sm:inline">{t('btn_recenter')}</span>
           </button>
         </div>
       </div>
@@ -519,18 +521,18 @@ export const PlantOriginMap: React.FC<PlantOriginMapProps> = ({
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-xs" />
-            <span className="font-medium text-md-on-surface">{nativeLabel}</span>
+            <span className="font-medium text-md-on-surface">{t('lbl_native_regions')}</span>
           </span>
           {introducedRegions.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shadow-xs" />
-              <span className="font-medium text-md-on-surface">{introducedLabel}</span>
+              <span className="font-medium text-md-on-surface">{t('lbl_introduced_regions')}</span>
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-1 text-[10px] text-md-on-surface-variant/80">
-          <span>Map data from</span>
+          <span>{t('lbl_map_data_from')}</span>
           <a
             href="https://planet.openstreetmap.org/"
             target="_blank"

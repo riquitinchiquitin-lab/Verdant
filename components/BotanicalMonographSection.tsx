@@ -249,8 +249,8 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     return [
       {
         name: plant.variety ? `'${plant.variety}'` : `${plant.species} Typica`,
-        traits: 'Standard wild-type morphological form and core horticultural botanical lineage.',
-        form: 'Type Specimen'
+        traits: t('msg_type_specimen_desc'),
+        form: t('lbl_type_specimen')
       }
     ];
   })();
@@ -263,7 +263,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     if (speciesLower.includes('monstera')) {
       return 'In traditional Mexican and Central American folklore, Monstera is celebrated as a symbol of abundance, honoring the wild life force of the tropical rainforest canopy. Its architectural silhouette has become a global emblem of tropical vitality, natural shelter, and architectural modernism.';
     }
-    return `In horticultural folklore and botanical tradition, ${plant.species} embodies resilience, botanical fortitude, and harmonious vitality within the home. Prized across domestic and cultural spaces as a living symbol of continuous growth, endurance, and connection to the natural world.`;
+    return t('msg_cultural_fallback', { species: plant.species });
   })();
 
   // --- 5. FRUIT & FLOWER TYPE WITH DETAILS ---
@@ -277,14 +277,14 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     if (familyLower.includes('orchid')) {
       return 'Zygomorphic Floral Raceme';
     }
-    return 'Inflorescence / Flower Cluster';
+    return t('lbl_flower_cluster_default');
   })();
 
   const flowerDetailsText = lv(plant.flowerTraits as any) || (() => {
     if (speciesLower.includes('dracaena') || speciesLower.includes('sansevieria')) {
       return 'Produces dense clusters of tubular, slender, greenish-white to pale cream actinomorphic florets borne on tall upright central flower scapes. Florets open in the evening and emit an intensely sweet, nocturnal, vanilla-jasmine fragrance accompanied by sticky nectar drops, evolved to attract nocturnal hawkmoths and pollinating insects.';
     }
-    return 'Exhibits specialized floral morphology adapted to its native pollinators, producing distinct floral structures that emerge during mature seasonal cycles.';
+    return t('msg_flower_fallback');
   })();
 
   const fruitTypeTitle = lv(plant.fruitType as any) || (() => {
@@ -297,14 +297,14 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     if (familyLower.includes('fabaceae')) {
       return 'Legume / Dehiscent Pod';
     }
-    return 'Loculicidal Capsule / Berry';
+    return t('lbl_fruit_capsule_default');
   })();
 
   const fruitDetailsText = lv(plant.fruitTraits as any) || (() => {
     if (speciesLower.includes('dracaena') || speciesLower.includes('sansevieria')) {
       return 'Following successful pollination, flowers transition into small, spherical, fleshy globose berries (~8–10mm in diameter). The berries mature from pale green to vibrant bright orange or red-orange, each encapsulating 1 to 3 hard, rounded seeds. Seed dispersal occurs primarily via endozoochory (ingested and distributed by frugivorous birds).';
     }
-    return 'Produces specialized seed-bearing capsules or fleshy fruit structures engineered for seed distribution via native fauna, wind, or natural gravity.';
+    return t('msg_fruit_fallback');
   })();
 
   // --- 6. DID YOU KNOW? (BOTANICAL CURIOSITIES & EVOLUTIONARY ADAPTATIONS) ---
@@ -401,13 +401,13 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     // Dynamic fallback for any other botanical specimen
     return [
       {
-        title: 'Evolutionary Survival Engine',
-        content: `As a member of the ${plant.family || 'plant'} family, this specimen has evolved specialized cellular adaptations to maximize photosynthetic light interception while conserving vital hydration in its native ecosystem.`,
+        title: t('lbl_evo_survival_title'),
+        content: t('msg_evo_survival_desc', { family: plant.family || 'botanical' }),
         icon: <Zap className="w-4 h-4 text-amber-400" />
       },
       {
-        title: 'Ecological Symbiosis',
-        content: `${plant.species} co-evolved with native pollinators and soil mycorrhizal fungi to create a self-sustaining micro-ecosystem capable of withstanding seasonal climactic fluctuations.`,
+        title: t('lbl_eco_symbiosis_title'),
+        content: t('msg_eco_symbiosis_desc', { species: plant.species }),
         icon: <Leaf className="w-4 h-4 text-emerald-400" />
       }
     ];
@@ -426,7 +426,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
               {t('lbl_botanical_description') || 'Botanical Monograph & Species Description'}
             </h3>
             <p className="text-xs text-md-on-surface-variant">
-              Comprehensive morphological profile, botanical structure, and growth habit
+              {t('lbl_botanical_description_sub')}
             </p>
           </div>
         </div>
@@ -512,12 +512,12 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
                 {t('lbl_varieties_cultivars') || 'Recognized Varieties & Cultivars'}
               </h3>
               <p className="text-xs text-md-on-surface-variant">
-                Horticultural selections, leaf variegations, and infraspecific forms
+                {t('lbl_varieties_cultivars_sub')}
               </p>
             </div>
           </div>
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-md-surface-container-high text-md-on-surface-variant">
-            {cultivarsList.length} Varieties
+            {t('lbl_varieties_count', { count: String(cultivarsList.length) })}
           </span>
         </div>
 
@@ -593,7 +593,7 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
                 {t('lbl_flower_fruit_details') || 'Inflorescence, Flower & Fruit Morphology'}
               </h3>
               <p className="text-xs text-md-on-surface-variant">
-                Detailed botanical taxonomy of floral structures, seed capsules, and dispersal vectors
+                {t('lbl_flower_fruit_sub')}
               </p>
             </div>
           </div>
@@ -652,8 +652,8 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
             </p>
 
             <div className="pt-2 border-t border-md-outline-variant/15 flex items-center gap-2 text-[11px] text-md-on-surface-variant">
-              <span className="font-semibold text-md-on-surface">Dispersal:</span>
-              <span>Endozoochory (Frugivorous Birds & Wildlife)</span>
+              <span className="font-semibold text-md-on-surface">{t('lbl_dispersal')}:</span>
+              <span>{t('msg_dispersal_default')}</span>
             </div>
           </div>
         </div>
@@ -672,11 +672,11 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
                   {t('lbl_did_you_know') || 'Did You Know?'}
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-300">
-                  Botanical Curiosities
+                  {t('lbl_botanical_curiosities')}
                 </span>
               </div>
               <p className="text-xs text-md-on-surface-variant">
-                Evolutionary adaptations, biological superpowers & fascinating botanical trivia
+                {t('lbl_did_you_know_sub')}
               </p>
             </div>
           </div>

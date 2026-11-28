@@ -350,10 +350,10 @@ export const OutdoorWeatherPanel: React.FC<OutdoorWeatherPanelProps> = ({
                   : t('water_base_adapted', { base: String(plan.baseIntervalDays), adapted: String(plan.adjustedIntervalDays) })}
               </span>
             </div>
-            <p className="text-xs leading-relaxed opacity-90">{plan.reason}</p>
+            <p className="text-xs leading-relaxed opacity-90">{t(plan.reasonKey, plan.reasonParams)}</p>
             <div className="pt-2 border-t border-current/10 flex items-start gap-1.5 text-[11px] opacity-85">
               <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>{plan.arboristTip}</span>
+              <span>{t(plan.arboristTipKey)}</span>
             </div>
           </div>
 

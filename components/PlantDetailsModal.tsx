@@ -847,12 +847,12 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                           {isPlantTree(plant) ? (
                             <>
                               <Sprout className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                              <span className="hidden sm:inline">Move to Plants</span>
+                              <span className="hidden sm:inline">{t('btn_move_to_plants')}</span>
                             </>
                           ) : (
                             <>
                               <TreePine className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-                              <span className="hidden sm:inline">Move to Trees</span>
+                              <span className="hidden sm:inline">{t('btn_move_to_trees')}</span>
                             </>
                           )}
                         </motion.button>
@@ -1294,7 +1294,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                                       : t('water_on_schedule')} ({t('water_base_adapted', { base: String(outdoorWaterPlan.baseIntervalDays), adapted: String(outdoorWaterPlan.adjustedIntervalDays) })})
                                             </p>
                                             <p className="text-md-on-surface-variant">
-                                              {outdoorWaterPlan.reason} {outdoorWaterPlan.arboristTip}
+                                              {t(outdoorWaterPlan.reasonKey, outdoorWaterPlan.reasonParams)} {t(outdoorWaterPlan.arboristTipKey)}
                                             </p>
                                           </div>
                                         )}
@@ -1315,19 +1315,19 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                               : 'bg-md-surface-container-highest text-md-on-surface-variant';
                                       const badgeLabel =
                                         report.overall === 'COMPATIBLE'
-                                          ? 'Compatible'
+                                          ? t('compat_compatible')
                                           : report.overall === 'CONDITIONAL'
-                                            ? 'Conditional'
+                                            ? t('compat_conditional')
                                             : report.overall === 'INCOMPATIBLE'
-                                              ? 'Indoor / Amend'
-                                              : 'Setup Needed';
+                                              ? t('compat_incompatible')
+                                              : t('compat_setup_needed');
 
                                       return (
                                         <section className="bg-md-surface-container rounded-[24px] p-5 border border-md-outline-variant/25 space-y-3.5">
                                           <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2">
                                               <MapPin className="w-4 h-4 text-md-primary shrink-0" />
-                                              <h3 className="text-base font-bold text-md-on-surface tracking-tight">Area & Soil Compatibility</h3>
+                                              <h3 className="text-base font-bold text-md-on-surface tracking-tight">{t('lbl_area_soil_compat')}</h3>
                                             </div>
                                             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeStyle}`}>
                                               {badgeLabel}
