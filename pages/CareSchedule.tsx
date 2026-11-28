@@ -9,7 +9,14 @@ import { Button } from '../components/ui/Button';
 import { generateUUID } from '../services/crypto';
 import { PotRotationIcon } from '../components/ui/Icons';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
-import { Droplets } from 'lucide-react';
+import { Droplets, CloudRain, Sun, Snowflake, Trees } from 'lucide-react';
+import { isOutdoorLocation } from '../constants';
+import {
+  OutdoorWeatherData,
+  AdaptiveWateringPlan,
+  fetchOutdoorWeather,
+  computeAdaptiveWateringPlan
+} from '../services/weatherService';
 
 const getDaysDue = (plant: Plant): number | null => {
     let effectiveInterval = plant.wateringInterval;
@@ -63,15 +70,16 @@ const getRotationDaysDue = (plant: Plant): number | null => {
 };
 
 const CareActionItem: React.FC<{
-  action: { plant: Plant; type: 'WATER' | 'ROTATE'; daysDue: number };
+  action: { plant: Plant; type: 'WATER' | 'ROTATE'; daysDue: number; weatherPlan?: AdaptiveWateringPlan | null };
   onAction: (plant: Plant, type: 'WATER' | 'ROTATE') => void;
   lastLoggedAction: string | null;
   t: any;
   lv: any;
 }> = ({ action, onAction, lastLoggedAction, t, lv }) => {
-    const { plant, type, daysDue } = action;
+    const { plant, type, daysDue, weatherPlan } = action;
     const isOverdue = daysDue <= 0;
     const actionKey = `${plant.id}-${type.toLowerCase()}`;
+    const isOutdoor = isOutdoorLocation(lv(plant.room as any), plant.placement);
     
     return (
         <div className="group flex items-center gap-3.5 p-3 md:p-4 rounded-[20px] m3-card-elevated border border-md-outline-variant/30 hover:shadow-md transition-all duration-200">
@@ -94,12 +102,34 @@ const CareActionItem: React.FC<{
                 </div>
                 <p className="text-xs md:text-sm text-md-on-surface-variant truncate">
                     {type === 'WATER' ? t('lbl_watering_schedule') : t('lbl_rotation_schedule')}
+                    {isOutdoor && lv(plant.room as any) ? ` · ${lv(plant.room as any)}` : ''}
                 </p>
-                <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isOverdue ? 'bg-md-error-container text-md-on-error-container' : type === 'WATER' ? 'bg-md-tertiary-container text-md-on-tertiary-container' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'}`}>
                         {type === 'WATER' ? <Droplets className="w-3.5 h-3.5" /> : <PotRotationIcon className="w-3.5 h-3.5" />}
                         {isOverdue ? (daysDue === 0 ? t('due_today') : t('care_days_overdue', { days: Math.abs(daysDue).toString() })) : t('care_due_in', { days: daysDue.toString() })}
                     </span>
+                    {type === 'WATER' && weatherPlan && weatherPlan.status !== 'NORMAL' && (
+                      <span
+                        title={weatherPlan.reason}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          weatherPlan.status === 'INCREASE_WATER'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : weatherPlan.status === 'FROST_HOLD'
+                              ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        }`}
+                      >
+                        {weatherPlan.status === 'INCREASE_WATER' ? <Sun className="w-3 h-3" /> : weatherPlan.status === 'FROST_HOLD' ? <Snowflake className="w-3 h-3" /> : <CloudRain className="w-3 h-3" />}
+                        {weatherPlan.headline}
+                      </span>
+                    )}
+                    {isOutdoor && (!weatherPlan || weatherPlan.status === 'NORMAL') && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                        <Trees className="w-3 h-3" />
+                        Outdoor
+                      </span>
+                    )}
                 </div>
             </div>
 
@@ -186,19 +216,55 @@ export const CareSchedule: React.FC = () => {
     setTimeout(() => setLastLoggedAction(null), 2000);
   };
 
+  const [weatherByHouseId, setWeatherByHouseId] = useState<Record<string, OutdoorWeatherData>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const outdoorHouseIds = new Set(
+      plants
+        .filter(p => isOutdoorLocation(lv(p.room as any), p.placement) && p.houseId)
+        .map(p => p.houseId as string)
+    );
+    const housesToFetch = houses.filter(
+      h => outdoorHouseIds.has(h.id) && h.latitude != null && h.longitude != null
+    );
+    if (housesToFetch.length === 0) return;
+
+    Promise.all(
+      housesToFetch.map(async (h) => {
+        const w = await fetchOutdoorWeather(h.latitude as number, h.longitude as number);
+        return w ? ([h.id, w] as const) : null;
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      const next: Record<string, OutdoorWeatherData> = {};
+      results.forEach(r => { if (r) next[r[0]] = r[1]; });
+      if (Object.keys(next).length > 0) {
+        setWeatherByHouseId(prev => ({ ...prev, ...next }));
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [plants, houses, lv]);
+
   const careActions = useMemo(() => {
-    const actions: { plant: Plant; type: 'WATER' | 'ROTATE'; daysDue: number }[] = [];
+    const actions: { plant: Plant; type: 'WATER' | 'ROTATE'; daysDue: number; weatherPlan?: AdaptiveWateringPlan | null }[] = [];
     
     plants.forEach(p => {
         // Filtering based on user role and house assignment
         const isVisible = user?.houseId ? p.houseId === user.houseId : (isAdmin || (isManager && !p.houseId));
         if (!isVisible) return;
 
-        const wDays = getDaysDue(p);
+        let wDays = getDaysDue(p);
+        let weatherPlan: AdaptiveWateringPlan | null = null;
+        if (wDays !== null && isOutdoorLocation(lv(p.room as any), p.placement) && p.houseId && weatherByHouseId[p.houseId]) {
+          weatherPlan = computeAdaptiveWateringPlan(p, weatherByHouseId[p.houseId], wDays);
+          wDays = weatherPlan.adjustedDaysDue;
+        }
         const rDays = getRotationDaysDue(p);
         
         if (wDays !== null && wDays <= 3) {
-            actions.push({ plant: p, type: 'WATER', daysDue: wDays });
+            actions.push({ plant: p, type: 'WATER', daysDue: wDays, weatherPlan });
         }
         if (rDays !== null && rDays <= 3) {
             actions.push({ plant: p, type: 'ROTATE', daysDue: rDays });
@@ -206,7 +272,7 @@ export const CareSchedule: React.FC = () => {
     });
 
     return actions.sort((a, b) => a.daysDue - b.daysDue);
-  }, [plants, user?.houseId, isAdmin, isManager]);
+  }, [plants, user?.houseId, isAdmin, isManager, weatherByHouseId, lv]);
 
   const { dueNow, upcoming } = useMemo(() => {
     const now = careActions.filter(a => a.daysDue <= 0);

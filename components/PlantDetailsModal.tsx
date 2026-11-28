@@ -29,6 +29,8 @@ import { refreshPlantRecord } from '../services/plantAi';
 import { isPlantTree } from '../utils/botanicalCategory';
 import { CultivationCareSpecs } from './CultivationCareSpecs';
 import { BotanicalMonographSection } from './BotanicalMonographSection';
+import { OutdoorWeatherPanel } from './OutdoorWeatherPanel';
+import { isOutdoorLocation } from '../constants';
 import { InstructionStepsCard } from './InstructionStepsCard';
 import { GrowthLogModal } from './GrowthLogModal';
 import { PrintLabelModal } from './PrintLabelModal';
@@ -57,7 +59,7 @@ const MoistureProbeIcon = ({ className }: { className?: string }) => (
 );
 
 export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, onClose, plant: initialPlant }) => {
-  const { updatePlant, plants, houses, addLog, deleteLog, deletePlant, setAlertMessage, getEffectiveApiKey } = usePlants();
+  const { updatePlant, updateHouse, plants, houses, addLog, deleteLog, deletePlant, setAlertMessage, getEffectiveApiKey } = usePlants();
   const { consumeItem } = useInventory();
   const { t, lv, lva, language } = useLanguage();
   const { user } = useAuth();
@@ -916,6 +918,17 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                           </div>
                                         )}
                                     </section>
+
+                                    {/* OUTDOOR WEATHER, UV, FORECAST & ADAPTIVE WATERING TELEMETRY */}
+                                    {isOutdoorLocation(lv(plant.room as any), plant.placement) && (
+                                      <OutdoorWeatherPanel
+                                        plant={plant}
+                                        house={houses.find(h => h.id === plant.houseId) || null}
+                                        onUpdateHouseCoords={async (hId, lat, lng) => {
+                                          await updateHouse(hId, { latitude: lat, longitude: lng });
+                                        }}
+                                      />
+                                    )}
 
                                     {/* COMPREHENSIVE BOTANICAL MONOGRAPH: DESCRIPTION, USES, VARIETIES, CULTURAL SIGNIFICANCE & FRUIT/FLOWER, DID YOU KNOW */}
                                     <BotanicalMonographSection plant={plant} />

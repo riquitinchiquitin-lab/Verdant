@@ -10,7 +10,7 @@ import { refreshPlantRecord } from '../services/plantAi';
 import { RefreshCw, Trash2, Sprout, TreePine } from 'lucide-react';
 import { CameraCapture } from './ui/CameraCapture';
 import { compressImage } from '../services/imageUtils';
-import { ROOM_TYPES, CURRENCIES, getCurrencyForLanguage } from '../constants';
+import { ROOM_TYPES, OUTDOOR_LOCATIONS, isOutdoorLocation, CURRENCIES, getCurrencyForLanguage } from '../constants';
 import { inferPlantCategory, isPlantTree } from '../utils/botanicalCategory';
 
 interface EditPlantModalProps {
@@ -28,6 +28,8 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
   
   const [nickname, setNickname] = useState('');
   const [room, setRoom] = useState('');
+  const [placement, setPlacement] = useState<'INDOOR' | 'OUTDOOR'>('INDOOR');
+  const [sunExposure, setSunExposure] = useState<'FULL_SUN' | 'PARTIAL_SHADE' | 'FULL_SHADE' | ''>('');
   const [houseId, setHouseId] = useState<string | null>(null);
   const [wateringInterval, setWateringInterval] = useState<number | null>(null);
   const [lastWatered, setLastWatered] = useState<string | null>(null);
@@ -78,8 +80,11 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
 
     const currentNickname = lv(plant.nickname);
     const currentRoom = lv(plant.room as any);
+    const initialPlacement: 'INDOOR' | 'OUTDOOR' = isOutdoorLocation(currentRoom, plant.placement) ? 'OUTDOOR' : 'INDOOR';
     setNickname(currentNickname);
     setRoom(currentRoom);
+    setPlacement(initialPlacement);
+    setSunExposure(plant.sunExposure || '');
     setSpecimenType(plant.specimenType || (isPlantTree(plant) ? 'TREE' : 'PLANT'));
     const initialCategory = lv(plant.category as any);
     if (initialCategory && initialCategory.trim()) {
@@ -113,7 +118,8 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
     setRefreshedData(null);
     setError(null);
     setRefreshSuccess(null);
-    const isPredefined = ROOM_TYPES.includes(currentRoom);
+    const activePresets = initialPlacement === 'OUTDOOR' ? OUTDOOR_LOCATIONS : ROOM_TYPES;
+    const isPredefined = activePresets.includes(currentRoom);
     setIsCustom(!!currentRoom && !isPredefined);
   }, [isOpen, plant, lv, lva, language]);
 
@@ -194,6 +200,8 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
               specimenType: isAdmin ? specimenType : plant.specimenType,
               nickname: batchResults.nickname || safeRefreshed.nickname || plant.nickname, 
               room: batchResults.room ? batchResults.room : (room.trim() ? room.trim() : null),
+              placement,
+              sunExposure: placement === 'OUTDOOR' ? (sunExposure || null) : null,
               category: category.trim()
                 ? (batchResults.category || inferPlantCategory({ ...plant, category: category.trim() }))
                 : (safeRefreshed.category || plant.category || inferPlantCategory(plant)),
@@ -355,31 +363,93 @@ export const EditPlantModal: React.FC<EditPlantModalProps> = ({ isOpen, onClose,
               />
           </div>
 
-          <div>
-              <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider mb-1.5 px-1">{t('lbl_room')}</label>
-              <select
-                  className="w-full h-12 px-4 border border-md-outline-variant/50 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 focus:border-md-primary bg-md-surface-container-high text-md-on-surface font-medium appearance-none transition-all"
-                  value={isCustom ? 'CUSTOM_OPTION' : room}
-                  onChange={handleSelectChange}
-              >
-                  <option value="">{t('assign_room_label')}</option>
-                  {ROOM_TYPES.map(r => (
-                      <option key={r} value={r}>{r}</option>
-                  ))}
-                  <option value="CUSTOM_OPTION">{t('other_room')}</option>
-              </select>
+          <div className="space-y-3">
+              <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider px-1">
+                Environment Placement
+              </label>
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlacement('INDOOR');
+                    if (OUTDOOR_LOCATIONS.includes(room)) {
+                      setRoom('');
+                      setIsCustom(false);
+                    }
+                  }}
+                  className={`h-10 rounded-xl text-xs font-bold transition-all ${
+                    placement === 'INDOOR'
+                      ? 'bg-md-primary text-md-on-primary shadow-xs'
+                      : 'text-md-on-surface-variant hover:text-md-on-surface'
+                  }`}
+                >
+                  🏠 Indoor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlacement('OUTDOOR');
+                    if (ROOM_TYPES.includes(room)) {
+                      setRoom('Front Yard');
+                      setIsCustom(false);
+                    }
+                  }}
+                  className={`h-10 rounded-xl text-xs font-bold transition-all ${
+                    placement === 'OUTDOOR'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-md-on-surface-variant hover:text-md-on-surface'
+                  }`}
+                >
+                  🌳 Outdoors
+                </button>
+              </div>
 
-              {isCustom && (
-                  <div className="mt-3 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <input
-                          type="text"
-                          placeholder={t('enter_custom_room')}
-                          className="w-full h-12 px-4 border border-md-primary/40 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 bg-md-primary-container/20 text-md-on-surface font-medium"
-                          value={room}
-                          onChange={(e) => setRoom(e.target.value)}
-                          autoFocus
-                      />
-                  </div>
+              <div>
+                  <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider mb-1.5 px-1">
+                    {placement === 'OUTDOOR' ? 'Outdoor Area (Yard / Garden)' : t('lbl_room')}
+                  </label>
+                  <select
+                      className="w-full h-12 px-4 border border-md-outline-variant/50 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 focus:border-md-primary bg-md-surface-container-high text-md-on-surface font-medium appearance-none transition-all"
+                      value={isCustom ? 'CUSTOM_OPTION' : room}
+                      onChange={handleSelectChange}
+                  >
+                      <option value="">{placement === 'OUTDOOR' ? 'Select outdoor area...' : t('assign_room_label')}</option>
+                      {(placement === 'OUTDOOR' ? OUTDOOR_LOCATIONS : ROOM_TYPES).map(r => (
+                          <option key={r} value={r}>{r}</option>
+                      ))}
+                      <option value="CUSTOM_OPTION">{placement === 'OUTDOOR' ? 'Other outdoor location...' : t('other_room')}</option>
+                  </select>
+
+                  {isCustom && (
+                      <div className="mt-3 animate-in fade-in slide-in-from-top-1 duration-200">
+                          <input
+                              type="text"
+                              placeholder={placement === 'OUTDOOR' ? 'e.g., South Fence, East Orchard...' : t('enter_custom_room')}
+                              className="w-full h-12 px-4 border border-md-primary/40 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 bg-md-primary-container/20 text-md-on-surface font-medium"
+                              value={room}
+                              onChange={(e) => setRoom(e.target.value)}
+                              autoFocus
+                          />
+                      </div>
+                  )}
+              </div>
+
+              {placement === 'OUTDOOR' && (
+                <div>
+                  <label className="block text-xs font-semibold text-md-on-surface-variant uppercase tracking-wider mb-1.5 px-1">
+                    Sun Exposure
+                  </label>
+                  <select
+                    className="w-full h-12 px-4 border border-md-outline-variant/50 rounded-2xl outline-none focus:ring-2 focus:ring-md-primary/30 focus:border-md-primary bg-md-surface-container-high text-md-on-surface font-medium appearance-none transition-all"
+                    value={sunExposure}
+                    onChange={(e) => setSunExposure(e.target.value as any)}
+                  >
+                    <option value="">Auto / Unspecified</option>
+                    <option value="FULL_SUN">☀️ Full Sun (6+ hrs direct)</option>
+                    <option value="PARTIAL_SHADE">⛅ Partial Sun / Shade (3–6 hrs)</option>
+                    <option value="FULL_SHADE">🌲 Full Shade (&lt;3 hrs)</option>
+                  </select>
+                </div>
               )}
           </div>
 

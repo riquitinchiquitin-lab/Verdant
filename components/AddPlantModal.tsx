@@ -16,9 +16,9 @@ import { PlantCard } from './PlantCard';
 import { compressImage, dataURLtoBlob } from '../services/imageUtils';
 import { CameraCapture } from './ui/CameraCapture';
 import { getCompatibleItems } from '../services/compatibilityService';
-import { CURRENCIES, getCurrencyForLanguage } from '../constants';
+import { CURRENCIES, getCurrencyForLanguage, ROOM_TYPES, OUTDOOR_LOCATIONS } from '../constants';
 import { generateUUID } from '../services/crypto';
-import { inferPlantCategory } from '../utils/botanicalCategory';
+import { inferPlantCategory, isPlantTree } from '../utils/botanicalCategory';
 import { PrintLabelModal } from './PrintLabelModal';
 
 interface AddPlantModalProps {
@@ -53,6 +53,8 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
   const [editNickname, setEditNickname] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editRoom, setEditRoom] = useState('');
+  const [editPlacement, setEditPlacement] = useState<'INDOOR' | 'OUTDOOR'>('INDOOR');
+  const [editSunExposure, setEditSunExposure] = useState<'FULL_SUN' | 'PARTIAL_SHADE' | 'FULL_SHADE' | ''>('');
   const [editWateringInterval, setEditWateringInterval] = useState<number | null>(null);
   const [editRepottingFrequency, setEditRepottingFrequency] = useState<number | null>(null);
   const [editLastPotSize, setEditLastPotSize] = useState('');
@@ -420,6 +422,8 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
         nickname: nicknameObj,
         category: categoryObj,
         room: roomObj,
+        placement: editPlacement,
+        sunExposure: editPlacement === 'OUTDOOR' ? (editSunExposure || null) : null,
         wateringInterval: editWateringInterval,
         repottingFrequency: editRepottingFrequency,
         lastPotSize: editLastPotSize,
@@ -917,14 +921,53 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                   onChange={(e) => {
                     const nextType = e.target.value as 'PLANT' | 'TREE';
                     setIdentifiedPlant({ ...identifiedPlant, specimenType: nextType });
-                    if (nextType === 'TREE' && (!editCategory || editCategory === 'Foliage Plant')) {
-                      setEditCategory(lv(inferPlantCategory({ ...identifiedPlant, specimenType: 'TREE' }) as any));
+                    if (nextType === 'TREE') {
+                      if (!editCategory || editCategory === 'Foliage Plant') {
+                        setEditCategory(lv(inferPlantCategory({ ...identifiedPlant, specimenType: 'TREE' }) as any));
+                      }
+                      setEditPlacement('OUTDOOR');
+                      if (!editRoom || ROOM_TYPES.includes(editRoom)) {
+                        setEditRoom('Front Yard');
+                      }
                     }
                   }}
                 >
                   <option value="PLANT">Plant / Houseplant</option>
                   <option value="TREE">Tree / Woody Specimen</option>
                 </select>
+              </div>
+              <div>
+                <label className={labelClass}>Environment Placement</label>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-md-surface-container-high border border-md-outline-variant/40">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditPlacement('INDOOR');
+                      if (OUTDOOR_LOCATIONS.includes(editRoom)) setEditRoom('');
+                    }}
+                    className={`h-9 rounded-xl text-xs font-bold transition-all ${
+                      editPlacement === 'INDOOR'
+                        ? 'bg-md-primary text-md-on-primary shadow-xs'
+                        : 'text-md-on-surface-variant hover:text-md-on-surface'
+                    }`}
+                  >
+                    🏠 Indoor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditPlacement('OUTDOOR');
+                      if (!editRoom || ROOM_TYPES.includes(editRoom)) setEditRoom('Front Yard');
+                    }}
+                    className={`h-9 rounded-xl text-xs font-bold transition-all ${
+                      editPlacement === 'OUTDOOR'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-md-on-surface-variant hover:text-md-on-surface'
+                    }`}
+                  >
+                    🌳 Outdoors
+                  </button>
+                </div>
               </div>
               {isAdmin && (
                 <div>
@@ -942,16 +985,33 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
                 </div>
               )}
               <div>
-                <label className={labelClass}>{t('lbl_room')}</label>
+                <label className={labelClass}>
+                  {editPlacement === 'OUTDOOR' ? 'Outdoor Area (Yard / Garden)' : t('lbl_room')}
+                </label>
                 <select
                   className={`${inputClass} appearance-none`}
                   value={editRoom}
                   onChange={(e) => setEditRoom(e.target.value)}
                 >
-                  <option value="">{t('assign_room_label')}</option>
-                  {allRooms.map(r => <option key={r} value={r}>{r}</option>)}
+                  <option value="">{editPlacement === 'OUTDOOR' ? 'Select outdoor area...' : t('assign_room_label')}</option>
+                  {(editPlacement === 'OUTDOOR' ? OUTDOOR_LOCATIONS : allRooms).map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
+              {editPlacement === 'OUTDOOR' && (
+                <div>
+                  <label className={labelClass}>Sun Exposure</label>
+                  <select
+                    className={`${inputClass} appearance-none`}
+                    value={editSunExposure}
+                    onChange={(e) => setEditSunExposure(e.target.value as any)}
+                  >
+                    <option value="">Auto / Unspecified</option>
+                    <option value="FULL_SUN">☀️ Full Sun (6+ hrs direct)</option>
+                    <option value="PARTIAL_SHADE">⛅ Partial Sun / Shade (3–6 hrs)</option>
+                    <option value="FULL_SHADE">🌲 Full Shade (&lt;3 hrs)</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <label className={labelClass}>{t('lbl_hydration_interval_days')}</label>
                 <input

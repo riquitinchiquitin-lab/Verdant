@@ -106,3 +106,37 @@ export const ROOM_TYPES = [
   "Lobby",
   "Porch"
 ];
+
+export const OUTDOOR_LOCATIONS = [
+  "Front Yard",
+  "Back Yard",
+  "Side Yard",
+  "Garden Bed",
+  "Orchard / Grove",
+  "Patio / Deck",
+  "Balcony / Terrace",
+  "Driveway / Walkway",
+  "Street / Boulevard",
+  "Perimeter / Hedge",
+  "Courtyard",
+  "Greenhouse / Cold Frame"
+];
+
+const OUTDOOR_KEYWORDS = [
+  'yard', 'outdoor', 'outside', 'garden', 'orchard', 'grove', 'patio', 'deck',
+  'balcony', 'terrace', 'driveway', 'walkway', 'street', 'boulevard', 'lawn',
+  'perimeter', 'hedge', 'courtyard', 'porch', 'field', 'meadow', 'park',
+  'jardin', 'cour', 'ext', 'patio', 'terrasse', 'verger', 'allée'
+];
+
+export const isOutdoorLocation = (
+  room?: string | null,
+  placement?: 'INDOOR' | 'OUTDOOR' | null
+): boolean => {
+  if (placement === 'OUTDOOR') return true;
+  if (placement === 'INDOOR') return false;
+  if (!room) return false;
+  const normalized = room.trim().toLowerCase();
+  if (OUTDOOR_LOCATIONS.some(loc => loc.toLowerCase() === normalized)) return true;
+  return OUTDOOR_KEYWORDS.some(kw => normalized.includes(kw));
+};

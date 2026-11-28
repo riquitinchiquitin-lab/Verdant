@@ -18,10 +18,15 @@ import {
   Zap,
   Clock,
   Award,
-  Leaf
+  Leaf,
+  Trees,
+  CloudRain,
+  MapPin
 } from 'lucide-react';
 import { Plant } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { isPlantTree } from '../utils/botanicalCategory';
+import { isOutdoorLocation } from '../constants';
 
 interface BotanicalMonographSectionProps {
   plant: Plant;
@@ -34,16 +39,21 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
   const speciesLower = (plant.species || '').toLowerCase();
   const familyLower = (plant.family || '').toLowerCase();
   const nicknameLower = (lv(plant.nickname) || '').toLowerCase();
+  const isTree = isPlantTree(plant);
+  const isOutdoor = isOutdoorLocation(lv(plant.room as any), plant.placement);
 
   // --- 1. BOTANICAL DESCRIPTION SYNTHESIS ---
   const descriptionText = lv(plant.description) || (() => {
-    const habit = lv(plant.growthHabit as any) || 'Herbaceous perennial';
+    const habit = lv(plant.growthHabit as any) || (isTree ? 'Woody arborescent tree' : 'Herbaceous perennial');
     const origin = lv(plant.origin) ? `native to ${lv(plant.origin)}` : '';
     const foliage = lv(plant.foliageTraits as any) ? `It is distinguished by its ${lv(plant.foliageTraits as any).toLowerCase()}.` : '';
     const size = (plant.maxHeight || plant.maxSpread) 
       ? `Under optimal cultivation, specimens reach ${plant.maxHeight ? `${plant.maxHeight} cm in height` : ''}${plant.maxHeight && plant.maxSpread ? ' by ' : ''}${plant.maxSpread ? `${plant.maxSpread} cm in canopy spread` : ''}.`
       : '';
-    return `${plant.species} is a ${habit.toLowerCase()}${origin ? ` ${origin}` : ''}. ${foliage} ${size} Valued for its robust architectural silhouette, physiological drought tolerance, and adaptability to domestic environments.`;
+    const closing = isTree
+      ? 'Valued for its structural canopy architecture, deep root-zone stability, microclimate cooling, and long-term landscape presence.'
+      : 'Valued for its robust architectural silhouette, physiological drought tolerance, and adaptability to domestic environments.';
+    return `${plant.species} is a ${habit.toLowerCase()}${origin ? ` ${origin}` : ''}. ${foliage} ${size} ${closing}`;
   })();
 
   // --- 2. CULTIVATION AND USES ---
@@ -52,15 +62,67 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
     if (customUses && customUses.length > 0) {
       return customUses.map((u, i) => ({
         id: `use-${i}`,
-        title: `Cultivation & Application ${i + 1}`,
+        title: isTree ? `Arboriculture & Landscape Use ${i + 1}` : `Cultivation & Application ${i + 1}`,
         description: u,
-        icon: <Sparkles className="w-4 h-4 text-md-primary" />
+        icon: isTree ? <Trees className="w-4 h-4 text-emerald-600" /> : <Sparkles className="w-4 h-4 text-md-primary" />
       }));
     }
 
     const usesList = [];
 
-    // Air Purification / Clean Air
+    if (isTree) {
+      // 1. Canopy Shade, Microclimate Cooling & Carbon Sequestration
+      usesList.push({
+        id: 'canopy_microclimate',
+        title: 'Canopy Shade & Carbon Sequestration',
+        description: 'Provides dense overhead shade that lowers surrounding surface temperatures through foliar evapotranspiration, intercepts direct UV radiation, captures airborne particulates, and sequesters atmospheric CO₂ in woody biomass.',
+        icon: <Wind className="w-4 h-4 text-teal-500" />
+      });
+
+      // 2. Landscape Architecture & Yard Specimen Framing
+      usesList.push({
+        id: 'landscape_architecture',
+        title: 'Landscape Architecture & Windbreak',
+        description: `Cultivated as a structural focal tree in ${isOutdoor && lv(plant.room as any) ? lv(plant.room as any).toLowerCase() : 'front yards, back yards, and estates'}. Establishes multi-decade curb appeal, acoustic dampening, visual privacy screening, and natural windbreak protection.`,
+        icon: <Trees className="w-4 h-4 text-emerald-600" />
+      });
+
+      // 3. Stormwater Interception & Urban Ecology
+      usesList.push({
+        id: 'stormwater_ecology',
+        title: 'Stormwater Retention & Wildlife Habitat',
+        description: 'Broad crown and deep woody root network intercept heavy rainfall, reduce soil erosion and runoff, foster symbiotic mycorrhizal soil webs, and provide essential nesting canopy and forage for birds and pollinators.',
+        icon: <CloudRain className="w-4 h-4 text-sky-500" />
+      });
+
+      // 4. Orchard / Seasonal Interest / Climate Resilience
+      if (plant.edible) {
+        usesList.push({
+          id: 'orchard_harvest',
+          title: 'Orchard Cultivation & Culinary Harvest',
+          description: 'Valued in home orchards and edible landscapes for seasonal fruit or nut production alongside ornamental spring blossoms and deep-rooted perennial resilience.',
+          icon: <Sun className="w-4 h-4 text-amber-500" />
+        });
+      } else if (plant.droughtTolerant) {
+        usesList.push({
+          id: 'climate_resilience',
+          title: 'Drought-Resilient Urban Forestry',
+          description: 'Once established with deep root-zone irrigation, tolerates extended dry spells and high summer UV exposure with minimal supplemental watering.',
+          icon: <Sun className="w-4 h-4 text-amber-500" />
+        });
+      } else {
+        usesList.push({
+          id: 'seasonal_interest',
+          title: 'Four-Season Ornamental & Soil Stabilization',
+          description: 'Offers year-round structural form, seasonal foliage transitions, and expansive root-zone anchorage that stabilizes yard slopes and garden beds.',
+          icon: <MapPin className="w-4 h-4 text-indigo-500" />
+        });
+      }
+
+      return usesList;
+    }
+
+    // Air Purification / Clean Air (Houseplants)
     usesList.push({
       id: 'air_purification',
       title: t('lbl_air_purification') || 'Air Quality & Toxin Filtration',
@@ -415,7 +477,9 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
               {t('lbl_cultivation_and_uses') || 'Cultivation, Applications & Practical Uses'}
             </h3>
             <p className="text-xs text-md-on-surface-variant">
-              Interior landscaping, air purification, horticulture, and traditional ethnobotanical applications
+              {isTree
+                ? 'Urban forestry, shade canopy, carbon sequestration, wildlife habitat, and landscape arboriculture'
+                : 'Interior landscaping, air purification, horticulture, and traditional ethnobotanical applications'}
             </p>
           </div>
         </div>
@@ -496,7 +560,9 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
               {t('lbl_cultural_significance') || 'Cultural Significance, Symbolism & Folklore'}
             </h3>
             <p className="text-xs text-md-on-surface-variant">
-              Traditional symbolism, Feng Shui energy placement, folklore, and heritage
+              {isTree
+                ? 'Arboricultural heritage, ecological symbolism, folklore, and generational landscape legacy'
+                : 'Traditional symbolism, Feng Shui energy placement, folklore, and heritage'}
             </p>
           </div>
         </div>
@@ -509,15 +575,15 @@ export const BotanicalMonographSection: React.FC<BotanicalMonographSectionProps>
           <div className="flex flex-wrap gap-2 pt-2 border-t border-md-outline-variant/20 text-xs">
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>Resilience & Fortitude</span>
+              <span>{isTree ? 'Generational Longevity' : 'Resilience & Fortitude'}</span>
             </span>
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>Protective Energy (Chi)</span>
+              <span>{isTree ? 'Canopy Shelter & Shade' : 'Protective Energy (Chi)'}</span>
             </span>
             <span className="px-2.5 py-1 rounded-full font-medium bg-md-surface-container text-md-on-surface flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-md-primary" />
-              <span>Endurance & Longevity</span>
+              <span>{isTree ? 'Ecological Keystone' : 'Endurance & Longevity'}</span>
             </span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { Plant, Log, Task, House, LocalizedString } from '../types';
-import { ROOM_TYPES, getGeminiApiKey } from '../constants';
+import { ROOM_TYPES, OUTDOOR_LOCATIONS, getGeminiApiKey } from '../constants';
 import { fetchWithAuth } from '../services/api';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
@@ -662,7 +662,7 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const addCustomRoom = (name: string) => { setCustomRooms(prev => [...new Set([...prev, name])]); };
   const removeCustomRoom = (name: string) => { setCustomRooms(prev => prev.filter(r => r !== name)); };
   const restoreDemoData = () => {};
-  const allRooms = [...ROOM_TYPES, ...customRooms];
+  const allRooms = Array.from(new Set([...ROOM_TYPES, ...OUTDOOR_LOCATIONS, ...customRooms]));
 
   return (
     <PlantContext.Provider value={{ 

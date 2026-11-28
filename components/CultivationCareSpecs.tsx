@@ -98,14 +98,19 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   // Build the unified list of cultivation & atmospheric specification items
   const items: SpecItem[] = [];
 
+  const isTree = plant.specimenType === 'TREE' || (lv(plant.category as any) || '').toLowerCase().includes('tree');
+  const isOutdoor = plant.placement === 'OUTDOOR' || /yard|garden|orchard|patio|deck|outdoor|boulevard|street/i.test(lv(plant.room as any) || '');
+
   // 1. Light / Illuminance
-  const lightNotes = lv(plant.lightAdvice) || 'Prefers bright indirect light.';
+  const lightNotes = lv(plant.lightAdvice) || (isTree || isOutdoor
+    ? 'Prefers full outdoor sunlight (6+ hours direct sun) or partial canopy shade depending on exposure.'
+    : 'Prefers bright indirect light.');
   const hasLightBounds = plant.minLightLux != null || plant.maxLightLux != null;
   const lightDisplay = hasLightBounds
     ? (plant.minLightLux && plant.maxLightLux 
         ? `${plant.minLightLux}–${plant.maxLightLux}` 
         : `${plant.minLightLux ?? plant.maxLightLux}`)
-    : (lv(plant.windowExposure as any) || 'Bright indirect');
+    : (lv(plant.windowExposure as any) || (isTree || isOutdoor ? 'Full sun / outdoor' : 'Bright indirect'));
   const lightUnit = plant.targetDli ? `Lux / ${plant.targetDli} DLI` : 'Lux';
   const lightGauge = hasLightBounds 
     ? calcGauge(plant.minLightLux, plant.maxLightLux, 0, Math.max(25000, plant.maxLightLux || 25000))
@@ -127,7 +132,9 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   const waterIntervalText = plant.wateringInterval ? `Every ~${plant.wateringInterval} days` : '';
   const waterNotes = lv(plant.moistureAdvice) 
     || lv(plant.wateringMethod as any) 
-    || 'Water thoroughly when soil reaches target dryness. Avoid overwatering.';
+    || (isTree
+      ? 'Deep, infrequent irrigation along the canopy drip line; automatically adapts to outdoor rainfall and heat.'
+      : 'Water thoroughly when soil reaches target dryness. Avoid overwatering.');
   const hasMoistBounds = plant.minSoilMoist != null || plant.maxSoilMoist != null;
   const moistDisplay = hasMoistBounds
     ? (plant.minSoilMoist && plant.maxSoilMoist ? `${plant.minSoilMoist}–${plant.maxSoilMoist}` : `${plant.minSoilMoist ?? plant.maxSoilMoist}`)
@@ -151,11 +158,13 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
   });
 
   // 3. Humidity
-  const humidNotes = lv(plant.humidityAdvice) || 'Thrives in moderate household humidity.';
+  const humidNotes = lv(plant.humidityAdvice) || (isTree || isOutdoor
+    ? 'Ambient outdoor humidity; organic mulching around the root zone helps buffer dry winds.'
+    : 'Thrives in moderate household humidity.');
   const hasHumidBounds = plant.minEnvHumid != null || plant.maxEnvHumid != null;
   const humidDisplay = hasHumidBounds
     ? (plant.minEnvHumid && plant.maxEnvHumid ? `${plant.minEnvHumid}–${plant.maxEnvHumid}` : `${plant.minEnvHumid ?? plant.maxEnvHumid}`)
-    : 'Moderate';
+    : (isTree || isOutdoor ? 'Ambient outdoor' : 'Moderate');
   const humidGauge = hasHumidBounds
     ? calcGauge(plant.minEnvHumid, plant.maxEnvHumid, 0, 100)
     : { hasGauge: false };
@@ -174,7 +183,7 @@ export const CultivationCareSpecs: React.FC<CultivationCareSpecsProps> = ({
 
   // 4. Temperature
   const tempNotes = lv(plant.tempAdvice) 
-    || (plant.minTemp ? `Maintain temperature above ${plant.minTemp}°C.` : 'Standard room temperature.');
+    || (plant.minTemp ? `Maintain temperature above ${plant.minTemp}°C.` : (isTree || isOutdoor ? 'Check local USDA hardiness zone and winter frost advisories.' : 'Standard room temperature.'));
   const hasTempBounds = plant.minTemp != null || plant.maxTemp != null;
   const tempDisplay = hasTempBounds
     ? (plant.minTemp && plant.maxTemp ? `${plant.minTemp}–${plant.maxTemp}` : `${plant.minTemp ?? plant.maxTemp}`)

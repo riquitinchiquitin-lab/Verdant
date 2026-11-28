@@ -459,6 +459,50 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({ status: "ok", uptime: process.uptime() });
 });
 
+// 1B. OUTDOOR WEATHER & FORECAST PROXY (Open-Meteo, no API key required, 30m cache)
+const weatherCache = new Map<string, { data: any; expiresAt: number }>();
+app.get('/api/weather', async (req, res) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return res.status(400).json({ error: 'INVALID_COORDINATES' });
+    }
+    const cacheKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    const cached = weatherCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return res.json(cached.data);
+    }
+
+    const params = new URLSearchParams({
+      latitude: lat.toFixed(4),
+      longitude: lng.toFixed(4),
+      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m,uv_index,is_day',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_speed_10m_max,et0_fao_evapotranspiration',
+      past_days: '3',
+      forecast_days: '7',
+      timezone: 'auto'
+    });
+
+    const upstream = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`, {
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!upstream.ok) {
+      return res.status(502).json({ error: 'WEATHER_UPSTREAM_ERROR', status: upstream.status });
+    }
+    const payload = await upstream.json();
+    weatherCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 30 * 60 * 1000 });
+    // Cap cache size to avoid unbounded memory growth
+    if (weatherCache.size > 200) {
+      const oldestKey = weatherCache.keys().next().value;
+      if (oldestKey) weatherCache.delete(oldestKey);
+    }
+    res.json(payload);
+  } catch (e) {
+    res.status(502).json({ error: 'WEATHER_FETCH_FAILED' });
+  }
+});
+
 // PUBLIC AUTH STATUS (Argon2id + FIDO2)
 app.get('/api/auth/webauthn/status', async (req, res) => {
   try {

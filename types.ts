@@ -93,7 +93,9 @@ export interface Plant {
   updatedAt?: string;
   deletedAt?: string | null;
   houseId?: string | null;
-  room?: LocalizedString | string | null; 
+  room?: LocalizedString | string | null;
+  placement?: 'INDOOR' | 'OUTDOOR' | null;
+  sunExposure?: 'FULL_SUN' | 'PARTIAL_SHADE' | 'FULL_SHADE' | null;
   
   // --- 1. IDENTIFICATION & TAXONOMY ---
   species: string;
