@@ -88,11 +88,25 @@ const GEO_LOOKUP: Array<{ keywords: string[]; lon: number; lat: number; continen
   { keywords: ['fujian', 'zhejiang'], lon: 118.5, lat: 26.5, continent: 'asia' },
   { keywords: ['taiwan', 'taipei'], lon: 121.0, lat: 23.7, continent: 'asia' },
   { keywords: ['tibet', 'xizang', 'himalaya'], lon: 88.0, lat: 31.0, continent: 'asia' },
+  { keywords: ['xinjiang', 'tian shan', 'tianshan'], lon: 85.2, lat: 42.5, continent: 'asia' },
+  { keywords: ['inner mongolia', 'mongolia'], lon: 111.7, lat: 43.5, continent: 'asia' },
+  { keywords: ['manchuria', 'heilongjiang', 'jilin', 'liaoning'], lon: 125.3, lat: 44.5, continent: 'asia' },
   { keywords: ['china', 'east asia'], lon: 104.0, lat: 35.0, continent: 'asia' },
+
+  // Central Asia & Caucasus & Western Asia
+  { keywords: ['kazakhstan'], lon: 66.9, lat: 48.0, continent: 'asia' },
+  { keywords: ['kyrgyzstan', 'kirgizstan', 'kirghizia'], lon: 74.8, lat: 41.2, continent: 'asia' },
+  { keywords: ['uzbekistan', 'tajikistan', 'turkmenistan', 'central asia'], lon: 65.0, lat: 41.0, continent: 'asia' },
+  { keywords: ['armenia', 'caucasus', 'transcaucasus', 'azerbaijan', 'georgia (country)'], lon: 45.0, lat: 40.5, continent: 'asia' },
+  { keywords: ['turkey', 'anatolia', 'turkiye'], lon: 35.2, lat: 39.0, continent: 'asia' },
+  { keywords: ['iran', 'persia'], lon: 53.7, lat: 32.4, continent: 'asia' },
+  { keywords: ['afghanistan', 'pakistan'], lon: 67.7, lat: 33.9, continent: 'asia' },
+  { keywords: ['lebanon', 'syria', 'israel', 'jordan', 'palestine', 'iraq', 'levant', 'middle east', 'western asia'], lon: 36.2, lat: 33.9, continent: 'asia' },
+  { keywords: ['siberia', 'russia', 'amur', 'primorye', 'khabarovsk'], lon: 95.0, lat: 58.0, continent: 'asia' },
 
   // Japan & Korea
   { keywords: ['okinawa', 'ryukyu'], lon: 127.8, lat: 26.3, continent: 'asia' },
-  { keywords: ['japan', 'honshu', 'kyushu', 'shikoku'], lon: 139.7, lat: 35.7, continent: 'asia' },
+  { keywords: ['japan', 'honshu', 'kyushu', 'shikoku', 'hokkaido'], lon: 139.7, lat: 35.7, continent: 'asia' },
   { keywords: ['korea', 'jeju'], lon: 127.8, lat: 36.5, continent: 'asia' },
 
   // Southeast Asia (Malesia & Indochina)
@@ -109,7 +123,7 @@ const GEO_LOOKUP: Array<{ keywords: string[]; lon: number; lat: number; continen
   { keywords: ['southeast asia', 'indochina', 'laos', 'cambodia', 'myanmar', 'burma'], lon: 102.0, lat: 15.0, continent: 'southeast_asia' },
 
   // South Asia
-  { keywords: ['india', 'western ghats', 'kerala', 'karnataka'], lon: 75.5, lat: 12.0, continent: 'asia' },
+  { keywords: ['india', 'western ghats', 'kerala', 'karnataka', 'nepal', 'bhutan'], lon: 78.5, lat: 22.0, continent: 'asia' },
   { keywords: ['assam', 'darjeeling', 'sikkim'], lon: 92.8, lat: 26.2, continent: 'asia' },
   { keywords: ['sri lanka', 'ceylon'], lon: 80.7, lat: 7.9, continent: 'asia' },
 
@@ -156,11 +170,19 @@ const GEO_LOOKUP: Array<{ keywords: string[]; lon: number; lat: number; continen
   // Mexico & North America
   { keywords: ['oaxaca', 'chiapas', 'veracruz', 'yucatan', 'baja california'], lon: -96.7, lat: 17.0, continent: 'north_america' },
   { keywords: ['mexico'], lon: -102.0, lat: 23.0, continent: 'north_america' },
-  { keywords: ['florida', 'california', 'texas', 'arizona', 'united states', 'usa', 'u.s.a', 'north america'], lon: -98.0, lat: 39.0, continent: 'north_america' },
-  { keywords: ['canada', 'ontario', 'quebec', 'british columbia'], lon: -96.0, lat: 56.0, continent: 'north_america' },
+  { keywords: ['california', 'oregon', 'washington', 'pacific northwest'], lon: -120.5, lat: 41.5, continent: 'north_america' },
+  { keywords: ['colorado', 'montana', 'idaho', 'utah', 'wyoming', 'rocky mountains'], lon: -108.5, lat: 41.0, continent: 'north_america' },
+  { keywords: ['michigan', 'illinois', 'iowa', 'kansas', 'missouri', 'ohio', 'new york', 'pennsylvania', 'virginia', 'appalachian', 'florida', 'texas', 'arizona', 'united states', 'usa', 'u.s.a', 'north america'], lon: -95.0, lat: 39.0, continent: 'north_america' },
+  { keywords: ['canada', 'ontario', 'quebec', 'british columbia', 'alberta', 'manitoba', 'saskatchewan', 'nova scotia', 'new brunswick', 'newfoundland'], lon: -96.0, lat: 56.0, continent: 'north_america' },
 
   // Europe & Mediterranean
-  { keywords: ['mediterranean', 'spain', 'portugal', 'greece', 'italy', 'europe'], lon: 12.0, lat: 43.0, continent: 'europe' },
+  { keywords: ['france', 'corse', 'corsica'], lon: 2.2, lat: 46.2, continent: 'europe' },
+  { keywords: ['germany', 'austria', 'switzerland', 'netherlands', 'belgium'], lon: 10.4, lat: 51.1, continent: 'europe' },
+  { keywords: ['united kingdom', 'britain', 'england', 'scotland', 'ireland'], lon: -2.5, lat: 54.0, continent: 'europe' },
+  { keywords: ['poland', 'ukraine', 'krym', 'crimea', 'czech', 'slovakia', 'hungary', 'romania'], lon: 22.0, lat: 49.0, continent: 'europe' },
+  { keywords: ['balkan', 'albania', 'bulgaria', 'croatia', 'serbia', 'greece', 'kriti', 'crete', 'cyprus'], lon: 22.5, lat: 40.5, continent: 'europe' },
+  { keywords: ['sweden', 'norway', 'finland', 'denmark', 'scandinavia'], lon: 15.0, lat: 62.0, continent: 'europe' },
+  { keywords: ['mediterranean', 'spain', 'portugal', 'italy', 'sicily', 'europe'], lon: 12.0, lat: 43.0, continent: 'europe' },
 
   // Oceania
   { keywords: ['queensland', 'daintree', 'cairns'], lon: 145.4, lat: -16.2, continent: 'oceania' },

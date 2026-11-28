@@ -167,9 +167,18 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
   // Auto-backfill missing native origin / distribution from POWO, GBIF & VASCAN when opening a specimen without origin data
   const originBackfilledRef = useRef<Set<string>>(new Set());
+  const [backfilledOrigin, setBackfilledOrigin] = useState<{
+    origin?: string;
+    nativeRegions?: string[];
+    introducedRegions?: string[];
+  } | null>(null);
+
   useEffect(() => {
+    setBackfilledOrigin(null);
     if (!isOpen || !plant?.id || !plant.species) return;
-    const hasOrigin = Boolean(lv(plant.origin)?.trim()) || (lva(plant.nativeRegions as any)?.length > 0);
+    const rawOrigin = (lv(plant.origin) || '').trim();
+    const isPlaceholderOrigin = !rawOrigin || /^(n\/a|unknown|none|--|-)$/i.test(rawOrigin);
+    const hasOrigin = !isPlaceholderOrigin || (lva(plant.nativeRegions as any)?.length > 0);
     if (hasOrigin || originBackfilledRef.current.has(plant.id)) return;
     originBackfilledRef.current.add(plant.id);
 
@@ -184,17 +193,24 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
         ? agg.distribution.countriesIntroduced.filter(Boolean)
         : [];
 
+      let resolvedOrigin: string | undefined;
+      let resolvedNative: string[] | undefined;
+
       if (nativeCountries.length > 0) {
+        resolvedNative = nativeCountries;
+        resolvedOrigin = nativeCountries.slice(0, 4).join(', ');
         updates.nativeRegions = { en: nativeCountries };
-        updates.origin = { en: nativeCountries.slice(0, 4).join(', ') };
+        updates.origin = { en: resolvedOrigin };
       } else if (agg.distribution.canadianProvinces && typeof agg.distribution.canadianProvinces === 'object') {
         const entries = Object.entries(agg.distribution.canadianProvinces);
         const nativeProvs = entries
           .filter(([, status]) => String(status).toLowerCase().includes('native'))
           .map(([prov]) => prov);
         if (nativeProvs.length > 0) {
-          updates.nativeRegions = { en: ['Canada', ...nativeProvs] };
-          updates.origin = { en: `Canada (${nativeProvs.slice(0, 4).join(', ')})` };
+          resolvedNative = ['Canada', ...nativeProvs];
+          resolvedOrigin = `Canada (${nativeProvs.slice(0, 4).join(', ')})`;
+          updates.nativeRegions = { en: resolvedNative };
+          updates.origin = { en: resolvedOrigin };
         }
         if (entries.length > 0 && (!plant.canadianProvinces || plant.canadianProvinces.length === 0)) {
           updates.canadianProvinces = entries.map(([prov, status]) => `${prov}: ${status}`);
@@ -203,6 +219,14 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
       if (introCountries.length > 0 && (!plant.introducedRegions || lva(plant.introducedRegions as any).length === 0)) {
         updates.introducedRegions = { en: introCountries };
+      }
+
+      if (resolvedOrigin || (resolvedNative && resolvedNative.length > 0) || introCountries.length > 0) {
+        setBackfilledOrigin({
+          origin: resolvedOrigin,
+          nativeRegions: resolvedNative,
+          introducedRegions: introCountries.length > 0 ? introCountries : undefined,
+        });
       }
 
       if (Object.keys(updates).length > 0) {
@@ -1080,7 +1104,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                     <BotanicalMonographSection plant={plant} />
 
                                     {/* FIELD NOTES, ORIGIN MAP & ECOLOGICAL FLAGS */}
-                                    {((plant.ecologicalFlags && Object.values(plant.ecologicalFlags).some(Boolean)) || (lva(plant.specialFeatures as any)?.length > 0) || lv(plant.wateringMethod as any) || lv(plant.feedingSchedule as any) || lv(plant.trainingAdvice as any) || (plant.canadianProvinces && plant.canadianProvinces.length > 0) || lv(plant.origin) || (lva(plant.nativeRegions as any)?.length > 0) || (lva(plant.introducedRegions as any)?.length > 0)) && (
+                                    {((plant.ecologicalFlags && Object.values(plant.ecologicalFlags).some(Boolean)) || (lva(plant.specialFeatures as any)?.length > 0) || lv(plant.wateringMethod as any) || lv(plant.feedingSchedule as any) || lv(plant.trainingAdvice as any) || (plant.canadianProvinces && plant.canadianProvinces.length > 0) || lv(plant.origin) || backfilledOrigin?.origin || (lva(plant.nativeRegions as any)?.length > 0) || (backfilledOrigin?.nativeRegions?.length || 0) > 0 || (lva(plant.introducedRegions as any)?.length > 0) || (backfilledOrigin?.introducedRegions?.length || 0) > 0) && (
                                       <section className="bg-md-surface-container rounded-[24px] p-6 border border-md-outline-variant/25 space-y-4">
                                         <div className="flex items-center gap-2">
                                           <FileText className="w-4 h-4 text-md-primary shrink-0" />
@@ -1089,11 +1113,11 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
                                           </h3>
                                         </div>
 
-                                        {(lv(plant.origin) || (lva(plant.nativeRegions as any)?.length > 0) || (lva(plant.introducedRegions as any)?.length > 0)) && (
+                                        {(lv(plant.origin) || backfilledOrigin?.origin || (lva(plant.nativeRegions as any)?.length > 0) || (backfilledOrigin?.nativeRegions?.length || 0) > 0 || (lva(plant.introducedRegions as any)?.length > 0) || (backfilledOrigin?.introducedRegions?.length || 0) > 0) && (
                                           <PlantOriginMap
-                                            origin={lv(plant.origin)}
-                                            nativeRegions={lva(plant.nativeRegions as any)}
-                                            introducedRegions={lva(plant.introducedRegions as any)}
+                                            origin={lv(plant.origin) || backfilledOrigin?.origin}
+                                            nativeRegions={lva(plant.nativeRegions as any)?.length > 0 ? lva(plant.nativeRegions as any) : (backfilledOrigin?.nativeRegions || [])}
+                                            introducedRegions={lva(plant.introducedRegions as any)?.length > 0 ? lva(plant.introducedRegions as any) : (backfilledOrigin?.introducedRegions || [])}
                                             originLabel={t('lbl_origin')}
                                             nativeLabel={t('lbl_native_regions') || 'Native Origin'}
                                           />

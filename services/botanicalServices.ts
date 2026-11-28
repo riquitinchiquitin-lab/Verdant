@@ -210,7 +210,7 @@ export const fetchVascanData = async (scientificName: string) => {
 export const fetchAggregatedSpeciesData = async (query: string) => {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     const response = await fetch(`${API_URL}/api/aggregator/species?q=${encodeURIComponent(query)}`, {
       headers: getAuthHeaders(),
       signal: controller.signal
