@@ -4,6 +4,9 @@
 
 export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
+    lbl_botanical_workspace: "Botanical Workspace",
+    lbl_all: "All",
+    lbl_trees: "Trees",
     btn_refresh: "Refresh",
     lbl_refreshing: "Refreshing...",
     btn_refresh_all_data: "Refresh All Data",
@@ -157,6 +160,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   fr: {
+    lbl_botanical_workspace: "Espace botanique",
+    lbl_all: "Tous",
+    lbl_trees: "Arbres",
     btn_refresh: "Actualiser",
     lbl_refreshing: "Actualisation...",
     btn_refresh_all_data: "Tout actualiser",
@@ -310,6 +316,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   es: {
+    lbl_botanical_workspace: "Espacio botánico",
+    lbl_all: "Todos",
+    lbl_trees: "Árboles",
     btn_refresh: "Actualizar",
     lbl_refreshing: "Actualizando...",
     btn_refresh_all_data: "Actualizar todo",
@@ -463,6 +472,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   de: {
+    lbl_botanical_workspace: "Botanischer Bereich",
+    lbl_all: "Alle",
+    lbl_trees: "Bäume",
     btn_refresh: "Aktualisieren",
     lbl_refreshing: "Wird aktualisiert...",
     btn_refresh_all_data: "Alle Daten aktualisieren",
@@ -616,6 +628,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   pt: {
+    lbl_botanical_workspace: "Espaço botânico",
+    lbl_all: "Todos",
+    lbl_trees: "Árvores",
     btn_refresh: "Atualizar",
     lbl_refreshing: "Atualizando...",
     btn_refresh_all_data: "Atualizar todos os dados",
@@ -769,6 +784,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   zh: {
+    lbl_botanical_workspace: "植物工作空间",
+    lbl_all: "全部",
+    lbl_trees: "树木",
     btn_refresh: "刷新",
     lbl_refreshing: "正在刷新...",
     btn_refresh_all_data: "刷新全部数据",
@@ -922,6 +940,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   ja: {
+    lbl_botanical_workspace: "ボタニカルワークスペース",
+    lbl_all: "すべて",
+    lbl_trees: "樹木",
     btn_refresh: "更新",
     lbl_refreshing: "更新中...",
     btn_refresh_all_data: "すべてのデータを更新",
@@ -1075,6 +1096,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   ko: {
+    lbl_botanical_workspace: "식물 워크스페이스",
+    lbl_all: "전체",
+    lbl_trees: "나무",
     btn_refresh: "새로고침",
     lbl_refreshing: "새로고침 중...",
     btn_refresh_all_data: "모든 데이터 새로고침",
@@ -1228,6 +1252,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   id: {
+    lbl_botanical_workspace: "Ruang Botani",
+    lbl_all: "Semua",
+    lbl_trees: "Pohon",
     btn_refresh: "Segarkan",
     lbl_refreshing: "Menyegarkan...",
     btn_refresh_all_data: "Segarkan Semua Data",
@@ -1381,6 +1408,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   vi: {
+    lbl_botanical_workspace: "Không gian thực vật",
+    lbl_all: "Tất cả",
+    lbl_trees: "Cây thân gỗ",
     btn_refresh: "Làm mới",
     lbl_refreshing: "Đang làm mới...",
     btn_refresh_all_data: "Làm mới tất cả dữ liệu",
@@ -1534,6 +1564,9 @@ export const COMPLETE_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   tl: {
+    lbl_botanical_workspace: "Botanical Workspace",
+    lbl_all: "Lahat",
+    lbl_trees: "Mga Puno",
     btn_refresh: "I-refresh",
     lbl_refreshing: "Nire-refresh...",
     btn_refresh_all_data: "I-refresh Lahat ng Data",

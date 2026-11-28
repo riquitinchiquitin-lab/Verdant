@@ -92,7 +92,7 @@ export const EXTENDED_APP_TRANSLATIONS: Record<string, Record<string, string>> =
   },
 
   fr: {
-    menu_my_trees: "Mes arbres",
+    menu_my_trees: "Mes Arbres",
     btn_to_plants: "Vers Plantes",
     btn_to_trees: "Vers Arbres",
     btn_move_to_plants: "Déplacer vers Plantes",

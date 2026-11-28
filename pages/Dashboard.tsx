@@ -103,7 +103,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ initialSpecimenFilter = 'A
                     <Logo className="w-full h-full" />
                 </div>
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-md-on-surface tracking-tight leading-none">{t('menu_my_plants')}</h1>
+                    <h1 className="text-2xl md:text-3xl font-bold text-md-on-surface tracking-tight leading-none">
+                        {specimenFilter === 'TREE' ? t('menu_my_trees') : t('menu_my_plants')}
+                    </h1>
                     <p className="text-xs font-medium text-md-on-surface-variant mt-1">{filtered.length} {t('lbl_units')}</p>
                 </div>
             </div>
@@ -133,15 +135,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ initialSpecimenFilter = 'A
             </div>
         </div>
 
-        <PlantTelemetry />
+        <PlantTelemetry plants={filtered} />
 
         {/* SPECIMEN TYPE SECTION BAR (ALL / PLANTS / TREES) */}
         <div className="px-4 md:px-10 flex items-center justify-between gap-3">
           <div className="inline-flex bg-md-surface-container-high p-1 rounded-full border border-md-outline-variant/25">
             {([
-              { id: 'ALL', label: `All (${baseFiltered.length})` },
-              { id: 'PLANT', label: `Plants (${plantOnlyCount})` },
-              { id: 'TREE', label: `Trees (${treeCount})` },
+              { id: 'ALL', label: `${t('lbl_all')} (${baseFiltered.length})` },
+              { id: 'PLANT', label: `${t('tab_plants')} (${plantOnlyCount})` },
+              { id: 'TREE', label: `${t('lbl_trees')} (${treeCount})` },
             ] as const).map(tab => (
               <button
                 key={tab.id}

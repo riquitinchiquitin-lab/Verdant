@@ -5,15 +5,21 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { Database, Droplets } from 'lucide-react';
 
-export const PlantTelemetry: React.FC = () => {
-    const { plants } = usePlants();
+import { Plant } from '../types';
+
+interface PlantTelemetryProps {
+    plants?: Plant[];
+}
+
+export const PlantTelemetry: React.FC<PlantTelemetryProps> = ({ plants: plantsProp }) => {
+    const { plants: contextPlants } = usePlants();
     const { t } = useLanguage();
     const { user } = useAuth();
 
     const isAdmin = user?.role === 'OWNER' || user?.role === 'CO_CEO';
 
     const stats = useMemo(() => {
-        const filtered = plants.filter(p => {
+        const filtered = plantsProp ?? contextPlants.filter(p => {
             if (user?.houseId) return p.houseId === user.houseId;
             if (isAdmin) return true;
             return false;
@@ -34,7 +40,7 @@ export const PlantTelemetry: React.FC = () => {
             thirsty,
             hydrationLevel
         };
-    }, [plants, user?.houseId, isAdmin]);
+    }, [plantsProp, contextPlants, user?.houseId, isAdmin]);
 
     return (
         <div className="px-4 md:px-10 mb-6">
