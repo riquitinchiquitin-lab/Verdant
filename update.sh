@@ -159,6 +159,12 @@ elif systemctl list-unit-files 2>/dev/null | grep -q "verdant.service"; then
   echo -e "${GREEN}✓ verdant.service restarted successfully.${NC}"
 fi
 
+# Apply OS/OpenSSH CVE patches & hardening when running as root on Linux/LXC
+if [[ $EUID -eq 0 ]] && [ -f "$INSTALL_DIR/scripts/harden-lxc-ssh.sh" ]; then
+  echo -e "\n${CYAN}Verifying OS & OpenSSH CVE patches (CVE-2024-6387, CVE-2023-28531, CVE-2026-35385)...${NC}"
+  bash "$INSTALL_DIR/scripts/harden-lxc-ssh.sh" || true
+fi
+
 # Ensure daily 4:00 AM auto-update timer/cron is active
 if [ -f "$INSTALL_DIR/scripts/install-daily-autoupdate.sh" ]; then
   echo -e "\n${CYAN}Verifying daily 4:00 AM auto-update scheduler...${NC}"

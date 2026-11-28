@@ -12,11 +12,11 @@ NODE_VERSION="24"
 # --- System Update ---
 echo "Updating system..."
 apt-get update
-apt-get upgrade -y
+apt-get upgrade -y --with-new-pkgs
 
 # --- Install Dependencies ---
 echo "Installing dependencies..."
-apt-get install -y curl git build-essential python3
+apt-get install -y curl git build-essential python3 unattended-upgrades
 
 # --- Install Node.js ---
 echo "Installing Node.js v${NODE_VERSION}..."
@@ -60,6 +60,10 @@ EOF
 systemctl daemon-reload
 systemctl enable verdant
 # systemctl start verdant # Don't start yet, might need env vars
+
+# --- Harden LXC & OpenSSH (CVE-2024-6387, CVE-2023-28531, CVE-2026-35385) ---
+echo "Applying LXC & OpenSSH security patches and hardening..."
+bash ${APP_DIR}/scripts/harden-lxc-ssh.sh || true
 
 # --- Install Daily 4:00 AM Auto-Update Timer ---
 echo "Installing daily 4:00 AM auto-update timer..."

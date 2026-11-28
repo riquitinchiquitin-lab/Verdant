@@ -112,6 +112,32 @@ By updating the `.env` file, you ensure that the server and your configuration a
 
 ---
 
+## 🔒 8. LXC & OpenSSH Vulnerability Remediation
+
+Self-hosted Proxmox LXC containers ship with system OpenSSH packages that must stay patched and hardened against known high-severity vulnerabilities:
+
+| CVE | Vulnerability Class | Affected Component | Fixed Package Versions |
+| :--- | :--- | :--- | :--- |
+| **CVE-2024-6387** (*regreSSHion*) | Memory Corruption / Arbitrary Code Execution | `openssh-server` (`sshd` signal handler race condition) | Debian 12 `>= 1:9.2p1-2+deb12u3`, Ubuntu 22.04 `>= 1:8.9p1-3ubuntu0.10`, Ubuntu 24.04 `>= 1:9.6p1-3ubuntu13.3`, OpenSSH `>= 9.8p1` |
+| **CVE-2023-28531** | Access Violation / Lateral Movement | `openssh-client` (`ssh-add` smartcard destination constraints) | Debian 12 `>= 1:9.2p1-2+deb12u2`, Ubuntu 22.04 `>= 1:8.9p1-3ubuntu0.1`, OpenSSH `>= 9.3p1` |
+| **CVE-2026-35385** | Access Violation / Privilege Escalation | `openssh-client` (`scp -O` without `-p` as root retaining setuid/setgid) | Debian 12 `>= 1:9.2p1-2+deb12u10`, Debian 13 `>= 1:10.0p1-7+deb13u3`, Ubuntu 22.04 `>= 1:8.9p1-3ubuntu0.15`, Ubuntu 24.04 `>= 1:9.6p1-3ubuntu13.16`, OpenSSH `>= 10.3p1` |
+
+### Automated Remediation & Hardening
+Run the included hardening script on any Proxmox LXC or Linux host (also executed automatically by `scripts/proxmox/install.sh`, `update.sh`, and `scripts/auto-update-all.sh`):
+
+```bash
+# Patch OS + OpenSSH, enable unattended-upgrades, harden sshd_config, and verify all 3 CVEs
+sudo bash /opt/verdant/scripts/harden-lxc-ssh.sh
+
+# Optional: disable sshd completely on Proxmox LXCs managed via 'pct enter' + Cloudflare Tunnel
+sudo bash /opt/verdant/scripts/harden-lxc-ssh.sh --disable-ssh
+
+# Non-destructive audit only
+bash /opt/verdant/scripts/harden-lxc-ssh.sh --check-only
+```
+
+---
+
 ## 🚨 Reporting Vulnerabilities
 
 If you discover a security vulnerability, please do not open a public issue. Instead, contact the maintainer directly at the email specified in your `VITE_ROOT_OWNER_EMAIL` configuration.

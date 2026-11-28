@@ -44,20 +44,23 @@ cd "$APP_DIR"
 echo -e "Application root: ${GREEN}${APP_DIR}${NC}"
 
 # ------------------------------------------------------------------------------
-# 1. Debian Linux OS System Packages Update
+# 1. Debian Linux OS System Packages & OpenSSH Security Update
 # ------------------------------------------------------------------------------
-echo -e "\n${BLUE}[1/4] Checking & Updating Linux OS System Packages...${NC}"
+echo -e "\n${BLUE}[1/5] Checking & Updating Linux OS System Packages & OpenSSH...${NC}"
 if command -v apt-get >/dev/null 2>&1; then
   if [[ $EUID -eq 0 ]]; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q -y 2>&1 || true
-    apt-get upgrade -y --no-install-recommends -q 2>&1 || true
+    apt-get upgrade -y --with-new-pkgs --no-install-recommends -q 2>&1 || true
     apt-get autoremove -y -q 2>&1 || true
     apt-get clean 2>&1 || true
     if command -v unattended-upgrade >/dev/null 2>&1; then
       unattended-upgrade 2>&1 || true
     fi
-    echo -e "  ${GREEN}✓ Debian system packages up to date.${NC}"
+    if [ -f "$APP_DIR/scripts/harden-lxc-ssh.sh" ]; then
+      bash "$APP_DIR/scripts/harden-lxc-ssh.sh" || true
+    fi
+    echo -e "  ${GREEN}✓ Debian system packages & OpenSSH security patches up to date.${NC}"
   else
     echo -e "  ${YELLOW}ℹ️  Non-root execution: skipping OS apt-get upgrade.${NC}"
   fi
