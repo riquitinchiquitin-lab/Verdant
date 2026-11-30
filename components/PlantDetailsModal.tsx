@@ -276,6 +276,7 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
       'nutritionAdvice',
       'petSafety',
       'humanSafety',
+      'toxicPrinciple',
       'wateringMethod',
       'feedingSchedule',
       'trainingAdvice',
@@ -1325,31 +1326,71 @@ export const PlantDetailsModal: React.FC<PlantDetailsModalProps> = ({ isOpen, on
 
                                 {/* RIGHT: TOXICITY ALERT + SOIL RECIPE PILL BARS + AI INSIGHT */}
                                 <div className="lg:col-span-5 space-y-5">
-                                    <div className={`rounded-[24px] p-5 border space-y-2.5 ${plant.isPetSafe ? 'bg-md-primary-container/40 border-md-primary/25' : 'bg-md-error-container/50 border-md-error/30'}`}>
-                                        <div className="flex items-center justify-between gap-2">
-                                          <h3 className={`text-base font-bold ${plant.isPetSafe ? 'text-md-primary' : 'text-md-error'}`}>
-                                              {t('lbl_toxicity')}
-                                          </h3>
-                                          {plant.isPetSafe ? (
-                                            <ShieldCheck className="w-5 h-5 text-md-primary shrink-0" />
-                                          ) : (
-                                            <AlertTriangle className="w-5 h-5 text-md-error shrink-0" />
+                                    {(() => {
+                                      const isTree = isPlantTree(plant);
+                                      const petSafetyText = lv(plant.petSafety);
+                                      const humanSafetyText = lv(plant.humanSafety as any);
+                                      const toxicPrincipleText = lv(plant.toxicPrinciple as any);
+                                      const isToxic = !plant.isPetSafe || plant.isHumanSafe === false;
+                                      const whyText = petSafetyText || (
+                                        isToxic
+                                          ? (isTree ? t('toxicity_default_tree_toxic_why') : t('toxicity_default_toxic_why'))
+                                          : t('toxicity_default_safe_why')
+                                      );
+                                      const precautionsText = isToxic
+                                        ? (isTree ? t('toxicity_default_tree_toxic_precautions') : t('toxicity_default_toxic_precautions'))
+                                        : t('toxicity_default_safe_precautions');
+
+                                      return (
+                                        <div className={`rounded-[24px] p-5 border space-y-2.5 ${plant.isPetSafe ? 'bg-md-primary-container/40 border-md-primary/25' : 'bg-md-error-container/50 border-md-error/30'}`}>
+                                          <div className="flex items-center justify-between gap-2">
+                                            <div>
+                                              <h3 className={`text-base font-bold leading-tight ${plant.isPetSafe ? 'text-md-primary' : 'text-md-error'}`}>
+                                                {t('lbl_toxicity')}
+                                              </h3>
+                                              <p className={`text-[11px] font-semibold mt-0.5 ${plant.isPetSafe ? 'text-md-primary/80' : 'text-md-error/90'}`}>
+                                                {plant.isPetSafe ? t('toxicity_status_safe') : t('toxicity_status_caution')}
+                                              </p>
+                                            </div>
+                                            {plant.isPetSafe ? (
+                                              <ShieldCheck className="w-5 h-5 text-md-primary shrink-0" />
+                                            ) : (
+                                              <AlertTriangle className="w-5 h-5 text-md-error shrink-0" />
+                                            )}
+                                          </div>
+
+                                          <p className="text-xs sm:text-sm text-md-on-surface leading-relaxed">
+                                            {petSafetyText && (
+                                              <span className="font-semibold uppercase tracking-wider text-[11px] mr-1.5 opacity-80">{t('lbl_pet_safety')}:</span>
+                                            )}
+                                            {whyText}
+                                          </p>
+
+                                          {humanSafetyText && (
+                                            <p className="text-xs text-md-on-surface-variant pt-2 border-t border-md-outline-variant/20 leading-relaxed">
+                                              <span className="font-semibold uppercase tracking-wider mr-1.5">{t('lbl_human_safety')}:</span>
+                                              {humanSafetyText}
+                                            </p>
                                           )}
+
+                                          {toxicPrincipleText && (
+                                            <p className="text-xs text-md-on-surface-variant pt-2 border-t border-md-outline-variant/20 leading-relaxed">
+                                              <span className="font-semibold uppercase tracking-wider mr-1.5">{t('lbl_toxic_principle')}:</span>
+                                              {toxicPrincipleText}
+                                            </p>
+                                          )}
+
+                                          <div className={`pt-2.5 border-t ${plant.isPetSafe ? 'border-md-primary/15' : 'border-md-error/20'}`}>
+                                            <p className="text-xs text-md-on-surface leading-relaxed">
+                                              <span className={`font-bold uppercase tracking-wider text-[10px] mr-1.5 ${plant.isPetSafe ? 'text-md-primary' : 'text-md-error'}`}>
+                                                {t('lbl_safety_precautions')}:
+                                              </span>
+                                              {precautionsText}
+                                            </p>
+                                          </div>
                                         </div>
-                                        <p className="text-xs sm:text-sm text-md-on-surface leading-relaxed">{lv(plant.petSafety)}</p>
-                                        {lv(plant.humanSafety as any) && (
-                                          <p className="text-xs text-md-on-surface-variant pt-2 border-t border-md-outline-variant/20">
-                                            <span className="font-semibold uppercase tracking-wider mr-1.5">{t('lbl_human_safety') || 'Humans'}:</span>
-                                            {lv(plant.humanSafety as any)}
-                                          </p>
-                                        )}
-                                        {lv(plant.toxicPrinciple as any) && (
-                                          <p className="text-xs text-md-on-surface-variant pt-2 border-t border-md-outline-variant/20">
-                                            <span className="font-semibold uppercase tracking-wider mr-1.5">Toxic Principle:</span>
-                                            {lv(plant.toxicPrinciple as any)}
-                                          </p>
-                                        )}
-                                    </div>
+                                      );
+                                    })()}
 
                                     {plant.soilComposition && plant.soilComposition.length > 0 && (
                                     <section className="bg-md-surface-container rounded-[24px] p-5 border border-md-outline-variant/25 space-y-4">
