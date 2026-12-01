@@ -193,31 +193,38 @@ app.use(cors((req, callback) => {
   return callback(new Error('CORS_NOT_ALLOWED'), { origin: false });
 }));
 
-const authRateBuckets = new Map<string, { count: number; resetAt: number }>();
-const AUTH_RATE_MAX_BUCKETS = 10000;
-app.use('/api/auth', (req, res, next) => {
-  const ip = req.ip || req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  if (authRateBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
-    for (const [k, b] of authRateBuckets.entries()) {
-      if (now > b.resetAt) authRateBuckets.delete(k);
+app.disable('x-powered-by');
+
+const createRateLimiter = (maxPerMinute: number, maxBuckets = 10000) => {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    if (buckets.size >= maxBuckets) {
+      for (const [k, b] of buckets.entries()) {
+        if (now > b.resetAt) buckets.delete(k);
+      }
+      if (buckets.size >= maxBuckets) {
+        const firstKey = buckets.keys().next().value;
+        if (firstKey) buckets.delete(firstKey);
+      }
     }
-    if (authRateBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
-      const firstKey = authRateBuckets.keys().next().value;
-      if (firstKey) authRateBuckets.delete(firstKey);
+    const bucket = buckets.get(ip);
+    if (!bucket || now > bucket.resetAt) {
+      buckets.set(ip, { count: 1, resetAt: now + 60_000 });
+      return next();
     }
-  }
-  const bucket = authRateBuckets.get(ip);
-  if (!bucket || now > bucket.resetAt) {
-    authRateBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
-    return next();
-  }
-  bucket.count += 1;
-  if (bucket.count > 30) {
-    return res.status(429).json({ error: 'TOO_MANY_REQUESTS' });
-  }
-  next();
-});
+    bucket.count += 1;
+    if (bucket.count > maxPerMinute) {
+      return res.status(429).json({ error: 'TOO_MANY_REQUESTS' });
+    }
+    next();
+  };
+};
+
+app.use('/api/auth', createRateLimiter(30));
+app.use('/api/proxy', createRateLimiter(60));
+app.use('/api', createRateLimiter(240));
 
 app.use((req, res, next) => {
   const isProd = process.env.NODE_ENV === 'production';
@@ -237,6 +244,11 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (req.secure || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   if (process.env.ALLOW_IFRAME !== 'true') {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   }
@@ -461,7 +473,7 @@ app.get('/api/health', (req, res) => {
 
 // 1B. OUTDOOR WEATHER & FORECAST PROXY (Open-Meteo, no API key required, 30m cache)
 const weatherCache = new Map<string, { data: any; expiresAt: number }>();
-app.get('/api/weather', async (req, res) => {
+app.get('/api/weather', checkAuth, async (req, res) => {
   try {
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
@@ -2053,9 +2065,26 @@ app.get('/api/system/logs', checkAuth, async (req, res) => {
   }
 });
 
+const ALLOWED_UPLOAD_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+]);
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024, files: 10 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_UPLOAD_MIMES.has((file.mimetype || '').toLowerCase())) {
+      cb(null, true);
+    } else {
+      cb(new Error('UNSUPPORTED_FILE_TYPE'));
+    }
+  },
 });
 
 app.post('/api/system/track-usage', checkAuth, async (req, res) => {
@@ -2438,8 +2467,12 @@ app.post('/api/proxy/gemini', checkAuth, async (req, res) => {
       usageMetadata: response.usageMetadata,
     });
   } catch (e: any) {
-    console.error('[GEMINI PROXY] Fault:', e?.message || e);
-    res.status(500).json({ error: "GEMINI_PROXY_FAULT", details: e?.message });
+    const rawMsg = String(e?.message || '');
+    const safeMsg = rawMsg
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]')
+      .replace(/([?&]key=)[^&\s]+/gi, '$1[REDACTED]');
+    console.error('[GEMINI PROXY] Fault:', safeMsg);
+    res.status(500).json({ error: "GEMINI_PROXY_FAULT", details: safeMsg });
   }
 });
 
@@ -3133,8 +3166,7 @@ app.get('/env-config.js', async (req, res) => {
   
   res.send(`window._ENV_ = ${JSON.stringify({
     AUTH_MODE: 'ARGON2ID_FIDO2',
-    ROOT_OWNER_EMAIL: (process.env.VITE_ROOT_OWNER_EMAIL || process.env.ROOT_OWNER_EMAIL || '').trim(),
-    WORKSPACE_NAME: (process.env.WORKSPACE_NAME || 'Botanical Workspace').trim(),
+    WORKSPACE_NAME: (process.env.WORKSPACE_NAME || '').trim(),
   })};`);
 });
 

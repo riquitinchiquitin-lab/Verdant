@@ -155,7 +155,11 @@ export async function fetchOutdoorWeather(lat: number, lng: number): Promise<Out
 
   const promise = (async () => {
     try {
-      let res = await fetch(`/api/weather?lat=${encodeURIComponent(lat.toFixed(4))}&lng=${encodeURIComponent(lng.toFixed(4))}`);
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('verdant_auth_token') : null;
+      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      let res = await fetch(`/api/weather?lat=${encodeURIComponent(lat.toFixed(4))}&lng=${encodeURIComponent(lng.toFixed(4))}`, {
+        headers: authHeaders,
+      });
       if (!res.ok) {
         // Fallback to direct Open-Meteo call if local proxy isn't reachable
         const params = new URLSearchParams({
