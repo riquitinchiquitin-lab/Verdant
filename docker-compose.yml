@@ -6,7 +6,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.txt
+      network: host
     restart: unless-stopped
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     ports:
       - "127.0.0.1:3000:3000"
     env_file: .env
@@ -32,6 +36,9 @@ services:
   cf-tunnel:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     environment:
       - TUNNEL_TOKEN=${CF_UNIFIED_TOKEN}
     restart: always
