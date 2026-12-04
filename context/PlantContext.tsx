@@ -56,6 +56,7 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [isPersistenceReady, setIsPersistenceReady] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [searchFilter, setSearchFilter] = useState('');
+  const deletedPlantIdsRef = useRef<Set<string>>(new Set());
 
   const refreshAllData = useCallback(async () => {
     if (!token) return;
@@ -67,11 +68,12 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       ]);
 
       if (plantRes.ok) {
-        const remotePlants: Plant[] = await plantRes.json();
-        if (Array.isArray(remotePlants)) {
+        const rawRemotePlants: Plant[] = await plantRes.json();
+        if (Array.isArray(rawRemotePlants)) {
+          const remotePlants = rawRemotePlants.filter(rp => !deletedPlantIdsRef.current.has(String(rp.id ?? '')));
           const remoteIds = new Set(remotePlants.map(rp => rp.id));
           setPlants(prev => {
-            const merged = prev.filter(p => remoteIds.has(p.id));
+            const merged = prev.filter(p => remoteIds.has(p.id) && !deletedPlantIdsRef.current.has(String(p.id ?? '')));
             remotePlants.forEach(remote => {
               const localIdx = merged.findIndex(p => p.id === remote.id);
               if (localIdx === -1) {
@@ -363,8 +365,56 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const deletePlant = async (id: string) => {
-    setPlants(p => p.filter(x => x.id !== id));
-    if (token) await fetchWithAuth(`/api/plants/${id}`, token, { method: 'DELETE' });
+    const key = String(id ?? '');
+    deletedPlantIdsRef.current.add(key);
+    setPlants(p => p.filter(x => String(x.id ?? '') !== key));
+    setTasks(prev =>
+      prev
+        .map(task => ({
+          ...task,
+          plantIds: (task.plantIds || []).filter(pid => String(pid ?? '') !== key),
+        }))
+        .filter(task => task.plantIds.length > 0),
+    );
+
+    if (!token) return;
+
+    try {
+      let res = await fetchWithAuth('/api/plants/delete', token, {
+        method: 'POST',
+        body: JSON.stringify({ id }),
+      });
+
+      // Fallback for older server instances that only expose DELETE /api/plants/:id
+      if (res.status === 404 && key) {
+        res = await fetchWithAuth(`/api/plants/${encodeURIComponent(key)}`, token, {
+          method: 'DELETE',
+        });
+      }
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        deletedPlantIdsRef.current.delete(key);
+        setAlertMessage(
+          errBody?.error === 'INSUFFICIENT_CLEARANCE'
+            ? 'You do not have permission to delete this plant.'
+            : `Failed to delete plant (${errBody?.error || res.status}).`,
+        );
+        setTimeout(() => setAlertMessage(null), 5000);
+        await refreshAllData();
+        return;
+      }
+
+      setTimeout(() => {
+        deletedPlantIdsRef.current.delete(key);
+      }, 8000);
+    } catch (e) {
+      console.error('Failed to delete plant:', e);
+      deletedPlantIdsRef.current.delete(key);
+      setAlertMessage('Network error while deleting plant. Please try again.');
+      setTimeout(() => setAlertMessage(null), 5000);
+      await refreshAllData();
+    }
   };
 
   const addHouse = async (name: string, metadata?: Partial<House>) => {

@@ -2736,10 +2736,14 @@ const assertRecordHouseOwnership = async (
   role: string,
   userHouseId: string
 ): Promise<{ allowed: boolean; status?: number; error?: string }> => {
-  if (!id || typeof id !== 'string') return { allowed: false, status: 400, error: 'ID_REQUIRED' };
   if (['OWNER', 'CO_CEO'].includes(role)) return { allowed: true };
+  if (!id || typeof id !== 'string') return { allowed: false, status: 400, error: 'ID_REQUIRED' };
   const existing = await query(`SELECT houseId FROM ${table} WHERE id = ?`, [id]);
-  if (existing.rows.length > 0 && existing.rows[0].houseId !== userHouseId) {
+  if (
+    existing.rows.length > 0 &&
+    existing.rows[0].houseId &&
+    existing.rows[0].houseId !== userHouseId
+  ) {
     return { allowed: false, status: 403, error: 'INSUFFICIENT_CLEARANCE' };
   }
   return { allowed: true };
@@ -2762,7 +2766,7 @@ app.get('/api/plants', checkAuth, async (req, res) => {
     let sql = 'SELECT * FROM plants';
     let params: any[] = [];
     if (!['OWNER', 'CO_CEO'].includes(role)) {
-      sql += ' WHERE houseId = ?';
+      sql += ' WHERE houseId = ? OR houseId IS NULL OR houseId = \'\'';
       params.push(houseId);
     }
     const result = await query(sql, params);
@@ -2783,19 +2787,78 @@ app.post('/api/plants', checkAuth, checkHouseAccess, async (req, res) => {
   } catch (e) { res.status(500).json({ error: "DB_FAULT" }); }
 });
 
-app.delete('/api/plants/:id', checkAuth, async (req, res) => {
+const handleDeletePlant = async (req: any, res: any, rawId: any) => {
   try {
-    const role = (req as any).userRole;
+    const role = req.userRole;
     if (!['OWNER', 'CO_CEO', 'LEAD_HAND'].includes(role)) {
       return res.status(403).json({ error: "INSUFFICIENT_CLEARANCE" });
     }
-    const ownership = await assertRecordHouseOwnership('plants', req.params.id, role, (req as any).userHouseId);
-    if (!ownership.allowed) return res.status(ownership.status || 403).json({ error: ownership.error });
 
-    await query('DELETE FROM plants WHERE id = ?', [req.params.id]);
-    await logSystemEvent('PLANT_DELETED', `Plant ${req.params.id} deleted by ${(req as any).userId || 'ADMIN'}`, 'WARN');
-    res.json({ status: "ok" });
-  } catch (e) { res.status(500).json({ error: "DB_FAULT" }); }
+    const id = rawId === null || rawId === undefined ? '' : String(rawId);
+    const isNullishId = !id || id === 'null' || id === 'undefined';
+
+    if (!isNullishId) {
+      const ownership = await assertRecordHouseOwnership('plants', id, role, req.userHouseId);
+      if (!ownership.allowed) return res.status(ownership.status || 403).json({ error: ownership.error });
+    }
+
+    let deleted = 0;
+    if (isNullishId) {
+      const r1 = await query("DELETE FROM plants WHERE id IS NULL OR TRIM(id) = '' OR id IN ('null', 'undefined')");
+      deleted += r1.changes || 0;
+    } else {
+      const r1 = await query('DELETE FROM plants WHERE id = ?', [id]);
+      deleted += r1.changes || 0;
+      if (deleted === 0) {
+        const r2 = await query('DELETE FROM plants WHERE TRIM(CAST(id AS TEXT)) = TRIM(?)', [id]);
+        deleted += r2.changes || 0;
+      }
+    }
+
+    // Clean up orphaned tasks that only referenced this deleted plant
+    if (!isNullishId) {
+      try {
+        const taskRows = await query('SELECT id, plantIds, data FROM tasks');
+        for (const row of taskRows.rows || []) {
+          let pids: string[] = [];
+          try {
+            pids = typeof row.plantIds === 'string' ? JSON.parse(row.plantIds) : (Array.isArray(row.plantIds) ? row.plantIds : []);
+          } catch {
+            pids = [];
+          }
+          if (!Array.isArray(pids) || !pids.includes(id)) continue;
+          const remaining = pids.filter((pid) => pid !== id);
+          if (remaining.length === 0) {
+            await query('DELETE FROM tasks WHERE id = ?', [row.id]);
+          } else {
+            const parsed = safeRowParse(row.data);
+            parsed.plantIds = remaining;
+            await query('UPDATE tasks SET plantIds = ?, data = ? WHERE id = ?', [
+              JSON.stringify(remaining),
+              JSON.stringify(parsed),
+              row.id,
+            ]);
+          }
+        }
+      } catch (taskErr) {
+        console.warn('[PLANT_DELETE] Task cleanup warning:', taskErr);
+      }
+    }
+
+    await logSystemEvent('PLANT_DELETED', `Plant ${id || '(empty-id)'} deleted (${deleted} row(s)) by ${req.userId || 'ADMIN'}`, 'WARN');
+    res.json({ status: "ok", deleted });
+  } catch (e) {
+    console.error('[PLANT_DELETE] Fault:', e);
+    res.status(500).json({ error: "DB_FAULT" });
+  }
+};
+
+app.post('/api/plants/delete', checkAuth, async (req, res) => {
+  return handleDeletePlant(req, res, req.body?.id);
+});
+
+app.delete('/api/plants/:id', checkAuth, async (req, res) => {
+  return handleDeletePlant(req, res, req.params.id);
 });
 
 // LOGS BULK CLEAR
