@@ -54,7 +54,7 @@ import { trackUsage } from "./usageService";
 import { generateGeminiContent } from "./GeminiService";
 
 const executeTranslation = async (text: string, sourceLang: string, apiKey?: string): Promise<LocalizedString> => {
-  const model = 'gemini-3-flash-preview';
+  const model = 'gemini-2.5-flash';
   const prompt = `Translate "${text}" from ${sourceLang} to: ${TARGET_LANGS.join(', ')}`;
 
   const properties: any = {};
@@ -217,7 +217,7 @@ export const translatePlantFieldsToLanguage = async (
   });
 
   const response = await generateGeminiContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-2.5-flash',
     personalApiKey: apiKey,
     contents: `Translate the following botanical specimen JSON values from English into natural, accurate ${targetName} (${targetLang}). Preserve scientific Latin names and units (°C, cm, mm, pH). Return JSON with the exact same keys:\n${JSON.stringify(fields)}`,
     config: {

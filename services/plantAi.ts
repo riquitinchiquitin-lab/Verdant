@@ -49,7 +49,7 @@ const callGeminiWithRetry = async (fn: () => Promise<any>, maxRetries = 3): Prom
 export const verifyApiKey = async (apiKey?: string): Promise<boolean> => {
     try {
         await callGeminiWithRetry(() => generateGeminiContent({
-            model: 'gemini-3-flash-preview',
+            model: 'gemini-2.5-flash',
             personalApiKey: apiKey,
             contents: 'ping',
             config: { maxOutputTokens: 1 }
@@ -107,7 +107,7 @@ export const identifyPlantWithPlantNet = async (imageBlobs: Blob[]): Promise<any
  * 2. Visual Identification Fallback (Gemini)
  */
 export const identifyPlantWithGemini = async (base64: string, apiKey?: string): Promise<any> => {
-  const model = 'gemini-3-flash-preview';
+  const model = 'gemini-2.5-flash';
   
   try {
     reportSystemHit();
@@ -151,7 +151,7 @@ export const generatePlantDetails = async (
   onLog?: (msg: string, source: string) => void,
   apiKey?: string
 ): Promise<Partial<Plant>> => {
-  const model = 'gemini-3-flash-preview';
+  const model = 'gemini-2.5-flash';
 
   onLog?.("msg_accessing_archives", "NETWORK");
   const [trefle, opb, perenual, grounding, gbif, powo, inat, ncsu, vascan] = await Promise.all([
@@ -670,7 +670,7 @@ export const analyzePlantHealth = async (
   apiKey?: string,
   availableInventory?: { id: string; name: string; category: string }[]
 ): Promise<PlantHealthDiagnosisResult | null> => {
-  const model = 'gemini-3-flash-preview';
+  const model = 'gemini-2.5-flash';
 
   const translationSchema = {
     type: Type.OBJECT,

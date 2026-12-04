@@ -12,7 +12,7 @@ export const identifyInventoryItem = async (
   onLog?: (msg: string, source: string) => void,
   apiKey?: string
 ) => {
-  const model = 'gemini-3-flash-preview';
+  const model = 'gemini-2.5-flash';
   const base64Data = image.split(',')[1];
 
   onLog?.(`Initiating Deep Specimen Scan with ${model} via secure proxy...`, "GEMINI");

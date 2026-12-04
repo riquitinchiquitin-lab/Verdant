@@ -2457,11 +2457,28 @@ app.post('/api/proxy/gemini', checkAuth, async (req, res) => {
       return res.status(400).json({ error: "GEMINI_API_KEY_MISSING" });
     }
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: model || 'gemini-2.5-flash',
-      contents,
-      config,
-    });
+    const requestedModel =
+      !model || model === 'gemini-3-flash-preview' ? 'gemini-2.5-flash' : model;
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: requestedModel,
+        contents,
+        config,
+      });
+    } catch (modelErr: any) {
+      const msg = String(modelErr?.message || '');
+      if (requestedModel !== 'gemini-2.5-flash' && (msg.includes('404') || msg.includes('NOT_FOUND'))) {
+        console.warn(`[GEMINI PROXY] Model ${requestedModel} unavailable, falling back to gemini-2.5-flash`);
+        response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents,
+          config,
+        });
+      } else {
+        throw modelErr;
+      }
+    }
     res.json({
       text: response.text,
       usageMetadata: response.usageMetadata,

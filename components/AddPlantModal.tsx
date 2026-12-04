@@ -825,7 +825,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({ isOpen, onClose, o
         )}
 
         {scanMode === 'PROCESSING' && (
-          <div className="flex flex-col items-center justify-center space-y-8 py-10 animate-in fade-in duration-300">
+          <div className="flex flex-col items-center justify-start space-y-6 pt-6 pb-8 animate-in fade-in duration-300">
             <div className="relative">
               <div className="w-24 h-24 rounded-[28px] bg-md-primary-container text-md-on-primary-container shadow-md flex items-center justify-center">
                 <Sprout className="w-11 h-11 animate-pulse" />
