@@ -76,8 +76,8 @@ if [ -f "$INSTALL_DIR/docker-compose.yml" ] && command -v docker >/dev/null 2>&1
   echo -e "\n${CYAN}3/4: Pruning old Docker images, containers & build cache...${NC}"
   rm -rf "$INSTALL_DIR/node_modules" "$INSTALL_DIR/dist"
   docker container prune -f >/dev/null 2>&1 || true
-  docker image prune -af >/dev/null 2>&1 || true
-  docker builder prune -af >/dev/null 2>&1 || true
+  docker image prune -f >/dev/null 2>&1 || true
+  docker builder prune -f --keep-storage=2GB >/dev/null 2>&1 || true
   docker network prune -f >/dev/null 2>&1 || true
   [[ $EUID -eq 0 ]] && command -v journalctl >/dev/null 2>&1 && journalctl --vacuum-size=50M >/dev/null 2>&1 || true
   if [[ $EUID -eq 0 ]] && [ -f "$INSTALL_DIR/scripts/harden-lxc-ssh.sh" ]; then

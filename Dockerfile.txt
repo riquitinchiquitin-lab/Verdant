@@ -1,11 +1,12 @@
+# syntax=docker/dockerfile:1
 FROM node:24-slim AS builder
 
 WORKDIR /app
-
-RUN npm install -g npm@latest --no-fund --no-audit
+ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --legacy-peer-deps --no-audit --no-fund --prefer-offline --fetch-timeout=30000
 
 COPY . .
 RUN npm run build
@@ -13,18 +14,17 @@ RUN npm run build
 FROM node:24-slim
 
 WORKDIR /app
+ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 
-# Apply OS security patches, upgrade npm to latest, install curl for healthcheck, and clean apt cache
+# Apply OS security patches, install curl for healthcheck, and clean apt cache
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && npm install -g npm@latest --no-fund --no-audit
+    && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund \
-    && npm cache clean --force \
-    && rm -rf /root/.npm
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline --fetch-timeout=30000
 
 COPY --from=builder /app/dist ./dist
 COPY server.ts types.ts constants.ts tsconfig.json ./
