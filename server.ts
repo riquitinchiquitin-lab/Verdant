@@ -2457,32 +2457,30 @@ app.post('/api/proxy/gemini', checkAuth, async (req, res) => {
       return res.status(400).json({ error: "GEMINI_API_KEY_MISSING" });
     }
     const ai = new GoogleGenAI({ apiKey });
-    const requestedModel =
-      !model || model === 'gemini-3-flash-preview' ? 'gemini-2.5-flash' : model;
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: requestedModel,
-        contents,
-        config,
-      });
-    } catch (modelErr: any) {
-      const msg = String(modelErr?.message || '');
-      if (requestedModel !== 'gemini-2.5-flash' && (msg.includes('404') || msg.includes('NOT_FOUND'))) {
-        console.warn(`[GEMINI PROXY] Model ${requestedModel} unavailable, falling back to gemini-2.5-flash`);
-        response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
+    const requestedModel = (!model || model === 'gemini-3-flash-preview') ? 'gemini-2.5-flash' : String(model);
+    const candidateModels = Array.from(new Set([requestedModel, 'gemini-2.5-flash', 'gemini-2.0-flash']));
+
+    let lastErr: any = null;
+    for (const candidate of candidateModels) {
+      try {
+        const response = await ai.models.generateContent({
+          model: candidate,
           contents,
           config,
         });
-      } else {
-        throw modelErr;
+        return res.json({
+          text: response.text,
+          usageMetadata: response.usageMetadata,
+        });
+      } catch (err: any) {
+        lastErr = err;
+        const msg = String(err?.message || '');
+        const isNotFound = msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('not found');
+        if (!isNotFound) throw err;
+        console.warn(`[GEMINI PROXY] Model ${candidate} unavailable (404), trying next fallback...`);
       }
     }
-    res.json({
-      text: response.text,
-      usageMetadata: response.usageMetadata,
-    });
+    throw lastErr || new Error('NO_AVAILABLE_GEMINI_MODEL');
   } catch (e: any) {
     const rawMsg = String(e?.message || '');
     const safeMsg = rawMsg
@@ -2872,6 +2870,10 @@ const handleDeletePlant = async (req: any, res: any, rawId: any) => {
 
 app.post('/api/plants/delete', checkAuth, async (req, res) => {
   return handleDeletePlant(req, res, req.body?.id);
+});
+
+app.delete('/api/plants', checkAuth, async (req, res) => {
+  return handleDeletePlant(req, res, req.query.id);
 });
 
 app.delete('/api/plants/:id', checkAuth, async (req, res) => {

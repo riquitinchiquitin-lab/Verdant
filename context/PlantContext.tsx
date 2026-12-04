@@ -320,6 +320,10 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const updatePlant = async (id: string, updates: Partial<Plant>) => {
+    if (deletedPlantIdsRef.current.has(id)) {
+      console.warn("Ignoring updatePlant for deleted specimen:", id);
+      return;
+    }
     console.log("updatePlant called", { id, updates });
     const plant = plants.find(p => p.id === id);
     if (!plant) {
@@ -341,12 +345,12 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       const staleIds = new Set(staleAutoTasks.map(t => t.id));
       setTasks(prev => prev.filter(t => !staleIds.has(t.id)));
       if (token) {
-        await Promise.all(staleAutoTasks.map(st => fetchWithAuth(`/api/tasks/${st.id}`, token, { method: 'DELETE' }).catch(() => {})));
+        await Promise.all(staleAutoTasks.map(st => fetchWithAuth(`/api/tasks/${encodeURIComponent(st.id)}`, token, { method: 'DELETE' }).catch(() => {})));
       }
       await generateAutomatedTasks(updatedPlant);
     }
 
-    if (token) {
+    if (token && !deletedPlantIdsRef.current.has(id)) {
       console.log("Syncing update to server...");
       try {
         const response = await fetchWithAuth('/api/plants', token, { 
@@ -357,7 +361,7 @@ export const PlantProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       } catch (e) {
         console.error("Failed to sync plant update:", e);
       }
-    } else {
+    } else if (!token) {
         console.warn("No token available for sync");
     }
     setAlertMessage(t('log_alert_message').replace('{action}', t('menu_my_plants')).replace('{date}', new Date().toLocaleDateString()));
